@@ -7,11 +7,11 @@ on:
     paths:
       - '*.zip'
       - '.github/workflows/main.yml'
-
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   extract:
@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_PAT }}
 
       - name: Install tools
         run: |
@@ -27,38 +29,25 @@ jobs:
           sudo apt-get install -y unzip rsync
 
       - name: Find and validate ZIP
-        id: zip
         run: |
           ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
-
           if [ -z "$ZIP_FILE" ]; then
             echo "ERROR: No ZIP file found in repository root"
             exit 1
           fi
-
-          echo "Found: $ZIP_FILE"
           unzip -t "$ZIP_FILE"
 
       - name: Extract complete project
         run: |
           mkdir -p "$RUNNER_TEMP/project"
-
           ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
-
           unzip -o "$ZIP_FILE" -d "$RUNNER_TEMP/project"
-
           shopt -s dotglob nullglob
-
           ITEMS=("$RUNNER_TEMP/project"/*)
-
           SOURCE="$RUNNER_TEMP/project"
-
           if [ ${#ITEMS[@]} -eq 1 ] && [ -d "${ITEMS[0]}" ]; then
             SOURCE="${ITEMS[0]}"
           fi
-
-          echo "Extracting from: $SOURCE"
-
           rsync -a "$SOURCE/" ./ \
             --exclude=".git/" \
             --exclude="*.zip"
@@ -67,16 +56,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           git add -A
-
           if git diff --cached --quiet; then
             echo "No new changes"
           else
             git commit -m "Extract complete ROAD MANAGER PRO project"
             git push
           fi
-
-      - name: Extraction completed
-        run: |
-          echo "ROAD MANAGER PRO extraction completed successfully"
