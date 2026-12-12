@@ -44,3 +44,12 @@ jobs:
           # SPA fallback is configured in wrangler.toml; Pages' catch-all rewrite loops on Workers.
           rm www/_redirects
           npm run deploy:worker
+
+      - name: Verify deployed Worker
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --location --retry 6 --retry-all-errors --retry-delay 5 --max-time 30 \
+            --output /tmp/road-manager-pro.html \
+            https://road-master-dief-pro.diefmostafa145.workers.dev/
+          grep -q '<title>ROAD CALCULATOR PRO' /tmp/road-manager-pro.html
+          echo 'Live Worker response and application title verified.'
