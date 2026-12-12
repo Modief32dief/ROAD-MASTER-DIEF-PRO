@@ -116,6 +116,24 @@
         Promise.resolve().then(() => { if (listeners.has(callback)) callback('INITIAL_SESSION', session); });
         return { data: { subscription: { unsubscribe() { listeners.delete(callback); } } } };
       },
+      async signUp({ email, password, options: signUpOptions = {} } = {}) {
+        try {
+          if (!email || !password) throw new Error('أدخل البريد الإلكتروني وكلمة المرور.');
+          const result = await request('/auth/v1/signup', {
+            method: 'POST',
+            body: JSON.stringify({
+              email: String(email).trim(),
+              password: String(password),
+              data: signUpOptions.data
+            })
+          }, key);
+          if (result?.access_token) {
+            saveSession(result);
+            emit('SIGNED_IN');
+          }
+          return { data: { user: result.user || null, session: result.access_token ? result : null }, error: null };
+        } catch (error) { return { data: { user: null, session: null }, error }; }
+      },
       async signInWithOtp({ email, options: otpOptions = {} } = {}) {
         try {
           if (!email) throw new Error('أدخل البريد الإلكتروني.');

@@ -6,3 +6,11 @@ verify_jwt = true
 
 [functions.queue-notification-campaign]
 verify_jwt = true
+
+[auth.email]
+enable_confirmations = true
+otp_length = 6
+
+[auth.email.template.confirmation]
+subject = "Confirm your signup"
+content_path = "./supabase/templates/confirmation.html"
