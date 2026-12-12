@@ -453,7 +453,9 @@ function bindTools() {
 const cfg = () => window.REP_CONFIG || {};
 const cloudReady = () => typeof cloudClient !== 'undefined' && !!cloudClient;
 const SEEN_KEY = 'rep_auth_prompt_seen';
+const SIGNUP_RESEND_COOLDOWN_MS = 60_000;
 let authTab = 'signin', authUser = null, authBusy = false, authHookedFor = null;
+let signupPendingEmail = '', signupResendAvailableAt = 0, signupResendTimer = null;
 
 function authMessage(ar, en, isError = false) {
   const m = el('authMsg'); if (!m) return; m.textContent = bi(ar, en); m.classList.toggle('error', isError); m.hidden = false;
@@ -462,14 +464,36 @@ function mapAuthError(err) {
   const m = String(err?.message || err || '');
   if (/invalid login/i.test(m)) return ['بيانات الدخول غير صحيحة.', 'Incorrect email or password.'];
   if (/not confirmed/i.test(m)) return ['لم يتم تأكيد البريد بعد. افتح رسالة التأكيد ثم سجّل الدخول.', 'Email not confirmed yet. Open the confirmation email, then sign in.'];
-  if (/already registered/i.test(m)) return ['هذا البريد مسجل بالفعل. سجّل الدخول.', 'This email is already registered. Please sign in.'];
+  if (/already registered|already exists/i.test(m)) return ['هذا البريد مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.', 'This email is already registered. Please sign in instead.'];
   if (/rate limit|too many/i.test(m)) return ['محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.', 'Too many attempts. Please wait and retry.'];
+  if (/expired|otp_expired|token.*expired/i.test(m)) return ['انتهت صلاحية الرمز. أرسل رمزاً جديداً وحاول مرة أخرى.', 'The code expired. Request a new code and try again.'];
+  if (/invalid.*(otp|token|code)|(otp|token|code).*invalid|bad_code/i.test(m)) return ['رمز التحقق غير صحيح. راجع الرمز وحاول مرة أخرى.', 'The verification code is incorrect. Check it and try again.'];
   if (/password/i.test(m) && /(short|least|weak|characters)/i.test(m)) return ['كلمة المرور ضعيفة أو قصيرة (8 أحرف على الأقل).', 'Password is too weak or short (min 8 characters).'];
-  if (/failed to fetch|network/i.test(m)) return ['تعذر الاتصال بالإنترنت.', 'Network error. Check your connection.'];
+  if (/failed to fetch|network|fetch failed|تعذر الوصول/i.test(m)) return ['تعذر الاتصال بالخدمة. تحقق من الإنترنت ثم أعد المحاولة.', 'Could not reach the service. Check your internet connection and retry.'];
   return ['حدث خطأ: ' + m, 'Error: ' + m];
 }
 const authErr = err => { const [a, e] = mapAuthError(err); authMessage(a, e, true); };
 const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+
+function updateSignupResendButton() {
+  const button = el('auResend');
+  if (!button) return;
+  const seconds = Math.max(0, Math.ceil((signupResendAvailableAt - Date.now()) / 1000));
+  button.disabled = authBusy || seconds > 0;
+  button.textContent = seconds
+    ? `إعادة إرسال الرمز بعد ${seconds} ثانية`
+    : 'إعادة إرسال الرمز';
+  if (!seconds && signupResendTimer) {
+    clearInterval(signupResendTimer);
+    signupResendTimer = null;
+  }
+}
+function startSignupResendCooldown() {
+  signupResendAvailableAt = Date.now() + SIGNUP_RESEND_COOLDOWN_MS;
+  clearInterval(signupResendTimer);
+  updateSignupResendButton();
+  signupResendTimer = setInterval(updateSignupResendButton, 1000);
+}
 
 function updateAccountButton() {
   const b = el('accountBtn'); if (!b) return;
@@ -543,6 +567,87 @@ function renderAuth() {
     });
     return;
   }
+  if (authTab === 'signup' && signupPendingEmail) {
+    body.innerHTML = `<h2>${bi('تأكيد البريد الإلكتروني', 'Verify your email')}</h2>
+      <p class="muted">${bi('أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى', 'Enter the six-digit code sent to')} <b>${escapeHtml(signupPendingEmail)}</b>.</p>
+      <div class="fields"><label class="wide">${bi('رمز التحقق', 'Verification code')}<input id="auSignupCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" aria-label="${bi('رمز التحقق', 'Verification code')}"></label></div>
+      <div class="actions"><button class="primary" id="auVerifySignup">${bi('تأكيد البريد وإنشاء الحساب', 'Verify email and create account')}</button><button class="secondary" id="auResend">${bi('إعادة إرسال الرمز', 'Resend code')}</button></div>
+      <button class="linkish" id="auChangeSignupEmail">${bi('استخدام بريد إلكتروني آخر', 'Use a different email')}</button>${msg}`;
+    el('auVerifySignup').onclick = () => run(async () => {
+      const token = (el('auSignupCode')?.value || '').trim();
+      if (!/^\d{6}$/.test(token)) { authMessage('أدخل رمز التحقق المكوّن من 6 أرقام بالضبط.', 'Enter exactly six digits.', true); return; }
+      const { error } = await cloudClient.auth.verifyOtp({ email: signupPendingEmail, token, type: 'signup' });
+      if (error) throw error;
+      await refreshUser();
+      if (!authUser) throw new Error('تعذر إنشاء جلسة الدخول بعد تأكيد البريد. حاول تسجيل الدخول مرة أخرى.');
+      signupPendingEmail = '';
+      authTab = 'signin';
+      localStorage.setItem(SEEN_KEY, '1');
+      renderAuth();
+      toast(bi('تم تأكيد البريد وإنشاء الحساب وتسجيل الدخول بنجاح.', 'Email verified, account created, and signed in successfully.'));
+    });
+    el('auResend').onclick = () => run(async () => {
+      if (Date.now() < signupResendAvailableAt) return;
+      const { error } = await cloudClient.auth.resend({ type: 'signup', email: signupPendingEmail });
+      if (error) throw error;
+      startSignupResendCooldown();
+      authMessage('تم إرسال رمز جديد. افحص البريد الوارد والرسائل غير المرغوب فيها.', 'A new code was sent. Check your inbox and spam folder.');
+    });
+    el('auChangeSignupEmail').onclick = () => {
+      signupPendingEmail = '';
+      signupResendAvailableAt = 0;
+      clearInterval(signupResendTimer);
+      signupResendTimer = null;
+      authTab = 'signup';
+      renderAuth();
+    };
+    updateSignupResendButton();
+    return;
+  }
+
+  if (authTab === 'signup') {
+    body.innerHTML = `<h2>${bi('إنشاء حساب جديد', 'Create an account')}</h2>
+      <p class="muted">${bi('سنرسل رمزاً رقمياً إلى بريدك لتأكيد الحساب قبل تسجيل الدخول.', 'We will email you a numeric code to verify your account before signing in.')}</p>
+      <div class="fields">
+        <label class="wide">${bi('الاسم الظاهر (اختياري)', 'Display name (optional)')}<input id="auSignupName" type="text" autocomplete="name" maxlength="60"></label>
+        <label class="wide">${bi('البريد الإلكتروني', 'Email address')}<input id="auSignupEmail" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@example.com" required></label>
+        <label class="wide">${bi('كلمة المرور (8 أحرف على الأقل)', 'Password (at least 8 characters)')}<input id="auSignupPassword" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label class="wide">${bi('تأكيد كلمة المرور', 'Confirm password')}<input id="auSignupPasswordConfirm" type="password" autocomplete="new-password" minlength="8" required></label>
+      </div>
+      <div class="actions"><button class="primary" id="auCreateAccount">${bi('إرسال رمز التحقق', 'Send verification code')}</button></div>${msg}
+      <button class="linkish" id="auBackToSignin">${bi('لديك حساب؟ تسجيل الدخول', 'Already have an account? Sign in')}</button>`;
+    el('auBackToSignin').onclick = () => { authTab = 'signin'; renderAuth(); };
+    el('auCreateAccount').onclick = () => run(async () => {
+      const email = (el('auSignupEmail')?.value || '').trim().toLowerCase();
+      const password = el('auSignupPassword')?.value || '';
+      const confirmation = el('auSignupPasswordConfirm')?.value || '';
+      const full_name = (el('auSignupName')?.value || '').trim();
+      if (!validEmail(email)) { authMessage('اكتب بريداً إلكترونياً صحيحاً.', 'Enter a valid email address.', true); return; }
+      if (password.length < 8) { authMessage('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.', 'Password must be at least 8 characters.', true); return; }
+      if (password !== confirmation) { authMessage('كلمتا المرور غير متطابقتين.', 'Passwords do not match.', true); return; }
+      const { data, error } = await cloudClient.auth.signUp({ email, password, options: { data: full_name ? { full_name } : {} } });
+      if (error) throw error;
+      if (data?.user?.identities?.length === 0) throw new Error('User already registered');
+      if (data?.session) {
+        await refreshUser();
+        if (!authUser) throw new Error('تعذر إنشاء جلسة الدخول بعد التسجيل. حاول تسجيل الدخول مرة أخرى.');
+        authTab = 'signin';
+        localStorage.setItem(SEEN_KEY, '1');
+        renderAuth();
+        toast(bi('تم إنشاء الحساب وتسجيل الدخول بنجاح.', 'Account created and signed in successfully.'));
+        return;
+      }
+      if (!data?.user) throw new Error('لم يصل تأكيد من Supabase بإنشاء الحساب أو إرسال الرمز.');
+      signupPendingEmail = email;
+      authTab = 'signup';
+      startSignupResendCooldown();
+      renderAuth();
+      authMessage('تم إرسال رمز التحقق إلى بريدك. أدخله لإكمال إنشاء الحساب.', 'A verification code was sent to your email. Enter it to finish creating your account.');
+      el('auSignupCode')?.focus();
+    });
+    return;
+  }
+
   body.innerHTML = `<h2>${bi('تسجيل الدخول الآمن', 'Secure sign in')}</h2>
     <p class="muted">${bi('اكتب بريدك الإلكتروني، وسنرسل رمز تحقق من 6 أرقام. يمكن إنشاء الحساب تلقائياً عند أول تسجيل.', 'Enter your email. We will send a six-digit verification code. Your account can be created automatically on first sign-in.')}</p>
     <div class="fields">
@@ -552,8 +657,10 @@ function renderAuth() {
     <div class="actions"><button class="secondary" id="auSend">${bi('إرسال الرمز إلى البريد', 'Send email code')}</button><button class="primary" id="auVerify">${bi('تأكيد الرمز وتسجيل الدخول', 'Verify and sign in')}</button></div>
     <p class="muted">${bi('قد تصل الرسالة إلى البريد غير الهام. لا تشارك الرمز مع أي شخص. تسجيل الدخول السحابي يحتاج اتصالاً بالإنترنت.', 'Check your spam folder if needed. Never share your code. Cloud sign-in requires internet access.')}</p>${msg}
     ${cfg().requireAccount ? '' : `<button class="linkish" id="authGuest">${bi('المتابعة بدون حساب', 'Continue without an account')}</button>`}
+    <button class="linkish" id="authCreateAccount">${bi('إنشاء حساب جديد', 'Create a new account')}</button>
     <p class="muted"><a href="privacy-policy.html" target="_blank" rel="noopener">${bi('سياسة الخصوصية', 'Privacy policy')}</a></p>`;
   if (el('authGuest')) el('authGuest').onclick = closeAuth;
+  el('authCreateAccount').onclick = () => { authTab = 'signup'; renderAuth(); };
   const email = () => (el('auEmail')?.value || '').trim().toLowerCase();
   el('auSend').onclick = () => run(async () => {
     if (!validEmail(email())) { authMessage('اكتب بريداً إلكترونياً صحيحاً.', 'Enter a valid email address.', true); return; }
@@ -575,7 +682,11 @@ async function run(fn) {
   if (authBusy) return; authBusy = true;
   document.querySelectorAll('#authBody button').forEach(b => b.disabled = true);
   try { await fn(); } catch (err) { authErr(err); }
-  finally { authBusy = false; document.querySelectorAll('#authBody button').forEach(b => b.disabled = false); }
+  finally {
+    authBusy = false;
+    document.querySelectorAll('#authBody button').forEach(b => b.disabled = false);
+    updateSignupResendButton();
+  }
 }
 
 /* ───────────── Wiring ───────────── */
