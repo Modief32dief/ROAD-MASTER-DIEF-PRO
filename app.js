@@ -486,6 +486,9 @@ const cloudConfigKey='rep_cloud_config_v1';
 const cloudLastSyncKey='rep_cloud_last_sync_v1';
 let cloudClient=null;
 let cloudUser=null;
+let cloudOtpFlow=null;
+let cloudOtpEmail='';
+let cloudAuthMode='login';
 let cloudSyncTimer=null;
 let cloudSyncInFlight=false;
 let cloudSyncQueued=false;
@@ -496,6 +499,47 @@ function applyCloudPayload(payload){const clean={...(payload||{})};const fieldSu
 function downloadLocalSafetyBackup(){const snapshot={format:'ROAD-CALCULATOR-PRO-LOCAL-SAFETY-BACKUP',createdAt:new Date().toISOString(),data:cloudPayload()};const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`road-pro-before-cloud-restore-${Date.now()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 function setCloudMessage(message,isError=false){const el=$('cloudMessage');if(el){el.textContent=message;el.classList.toggle('error',isError)}}
 function setCloudStatus(message,ready=false){const el=$('cloudStatus');if(el){el.textContent=message;el.classList.toggle('ready',ready)}}
+function setCloudAuthMode(mode){
+  cloudAuthMode=mode;
+  const signup=mode==='signup';
+  $('cloudLoginMode').className=signup?'secondary':'primary';
+  $('cloudSignupMode').className=signup?'primary':'secondary';
+  $('cloudLoginMode').setAttribute('aria-pressed',String(!signup));
+  $('cloudSignupMode').setAttribute('aria-pressed',String(signup));
+  $('cloudSignupPasswordField').hidden=!signup;
+  $('cloudSendOtp').hidden=signup;
+  $('cloudCreateAccount').hidden=!signup;
+  $('cloudOtpHelp').textContent=signup?'أدخل بريدك الإلكتروني وكلمة مرور للحساب الجديد. سيصلك رمز لتأكيد التسجيل؛ أدخل الرمز هنا ولا تحتاج إلى فتح رابط.':'أدخل بريد حسابك الحالي لإرسال رمز تسجيل الدخول.';
+}
+function showCloudOtpVerification(flow,email){
+  cloudOtpFlow=flow;
+  cloudOtpEmail=email;
+  $('cloudEmail').readOnly=true;
+  $('cloudSignupPasswordField').hidden=true;
+  $('cloudAuthModeOptions').hidden=true;
+  $('cloudSendOtp').hidden=true;
+  $('cloudCreateAccount').hidden=true;
+  $('cloudOtpField').hidden=false;
+  $('cloudVerifyOtp').hidden=false;
+  $('cloudResendOtp').hidden=false;
+  $('cloudCancelOtp').hidden=false;
+  $('cloudVerifyOtp').textContent=flow==='signup'?'تأكيد التسجيل بالرمز':'تأكيد رمز تسجيل الدخول';
+  $('cloudOtpHelp').textContent=flow==='signup'?'أدخل رمز التسجيل المكوّن من 6 أرقام من رسالة البريد. لا يلزم فتح رابط التأكيد.':'أدخل رمز تسجيل الدخول المكوّن من 6 أرقام من رسالة البريد.';
+  $('cloudOtp').value='';
+  $('cloudOtp').focus();
+}
+function resetCloudOtpVerification(){
+  cloudOtpFlow=null;
+  cloudOtpEmail='';
+  $('cloudEmail').readOnly=false;
+  $('cloudOtp').value='';
+  $('cloudOtpField').hidden=true;
+  $('cloudVerifyOtp').hidden=true;
+  $('cloudResendOtp').hidden=true;
+  $('cloudCancelOtp').hidden=true;
+  $('cloudAuthModeOptions').hidden=false;
+  setCloudAuthMode(cloudAuthMode);
+}
 async function initCloud(){
   const cfg=cloudConfig();
   if($('cloudAdvanced'))$('cloudAdvanced').hidden=!!cfg.builtin;
@@ -527,37 +571,85 @@ $('saveCloudConfig').onclick=()=>{
   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){setCloudMessage('أدخل رابط Supabase صحيحاً ومفتاح Publishable أو anon.',true);return}
   localStorage.setItem(cloudConfigKey,JSON.stringify({url,key}));cloudClient=null;window.ROAD_CLOUD_CLIENT=null;cloudUser=null;initCloud();toast('تم حفظ إعدادات الاتصال السحابي على هذا الجهاز');
 };
+$('cloudLoginMode').onclick=()=>setCloudAuthMode('login');
+$('cloudSignupMode').onclick=()=>setCloudAuthMode('signup');
+setCloudAuthMode('login');
 $('cloudSendOtp').onclick=async()=>{
   if(!cloudClient){setCloudMessage(cloudConfig().builtin?'الاتصال السحابي غير جاهز. تحقق من الإنترنت.':'احفظ إعدادات Supabase أولاً.',true);return}
   const email=$('cloudEmail').value.trim().toLowerCase();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setCloudMessage('أدخل بريداً إلكترونياً صحيحاً.',true);return}
   try{
     $('cloudSendOtp').disabled=true;
-    setCloudMessage('جارٍ إرسال رمز تحقق من 6 أرقام إلى بريدك...');
-    const {error}=await cloudClient.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+    $('cloudLoginMode').disabled=true;
+    $('cloudSignupMode').disabled=true;
+    setCloudMessage('جارٍ إرسال رمز تسجيل الدخول...');
+    const {error}=await cloudClient.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
     if(error)throw error;
-    setCloudMessage('تم إرسال الرمز. افحص صندوق الوارد والرسائل غير المرغوب فيها، ثم أدخل الرمز خلال مدة صلاحيته.');
-    $('cloudOtp').focus();
-  }catch(err){setCloudMessage('تعذر إرسال الرمز: '+(err.message||'تحقق من إعدادات البريد في Supabase.'),true)}
-  finally{$('cloudSendOtp').disabled=false}
+    showCloudOtpVerification('login',email);
+    setCloudMessage('تم إرسال رمز تسجيل الدخول. افحص البريد والرسائل غير المرغوب فيها، ثم أدخل الرمز قبل انتهاء صلاحيته.');
+  }catch(err){setCloudMessage('تعذر إرسال رمز تسجيل الدخول: '+(err.message||'تحقق من إعدادات البريد في Supabase.'),true)}
+  finally{$('cloudSendOtp').disabled=false;$('cloudLoginMode').disabled=false;$('cloudSignupMode').disabled=false}
+};
+$('cloudCreateAccount').onclick=async()=>{
+  if(!cloudClient){setCloudMessage(cloudConfig().builtin?'الاتصال السحابي غير جاهز. تحقق من الإنترنت.':'احفظ إعدادات Supabase أولاً.',true);return}
+  const email=$('cloudEmail').value.trim().toLowerCase(),password=$('cloudSignupPassword').value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setCloudMessage('أدخل بريداً إلكترونياً صحيحاً.',true);return}
+  if(!password){setCloudMessage('أدخل كلمة مرور للحساب الجديد.',true);$('cloudSignupPassword').focus();return}
+  try{
+    $('cloudCreateAccount').disabled=true;
+    $('cloudLoginMode').disabled=true;
+    $('cloudSignupMode').disabled=true;
+    setCloudMessage('جارٍ إنشاء الحساب وإرسال رمز تأكيد التسجيل...');
+    const {data:res,error}=await cloudClient.auth.signUp({email,password});
+    if(error)throw error;
+    if(res?.session){
+      cloudUser=res.user||res.session.user||null;
+      $('cloudSignupPassword').value='';
+      setCloudAuthMode('login');
+      setCloudStatus('تم إنشاء الحساب وتسجيل الدخول',true);
+      setCloudMessage('تم إنشاء الحساب دون طلب رمز تأكيد. فعّل Confirm email في إعدادات Supabase لفرض تأكيد التسجيل برمز.');
+      return;
+    }
+    $('cloudSignupPassword').value='';
+    showCloudOtpVerification('signup',email);
+    setCloudMessage('إذا كان البريد صالحاً للتسجيل، ستصلك رسالة تأكيد تحتوي رمزاً من 6 أرقام. أدخل الرمز هنا؛ لا تحتاج إلى فتح رابط.');
+  }catch(err){setCloudMessage('تعذر إنشاء الحساب: '+(err.message||'تحقق من إعدادات التسجيل والبريد في Supabase.'),true)}
+  finally{$('cloudCreateAccount').disabled=false;$('cloudLoginMode').disabled=false;$('cloudSignupMode').disabled=false}
 };
 $('cloudVerifyOtp').onclick=async()=>{
   if(!cloudClient){setCloudMessage('الاتصال السحابي غير جاهز.',true);return}
-  const email=$('cloudEmail').value.trim().toLowerCase(),token=$('cloudOtp').value.trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setCloudMessage('أدخل البريد الإلكتروني الذي استقبل الرمز.',true);return}
+  const email=cloudOtpEmail,token=$('cloudOtp').value.trim();
+  if(!email){setCloudMessage('أعد إرسال الرمز من بداية تسجيل الدخول أو التسجيل.',true);return}
   if(!/^\d{6}$/.test(token)){setCloudMessage('رمز التحقق يجب أن يتكون من 6 أرقام بالضبط.',true);return}
   try{
     $('cloudVerifyOtp').disabled=true;setCloudMessage('جارٍ تأكيد الرمز وتسجيل الدخول...');
-    const {data:res,error}=await cloudClient.auth.verifyOtp({email,token,type:'email'});
+    const {data:res,error}=await cloudClient.auth.verifyOtp({email,token,type:cloudOtpFlow==='signup'?'signup':'email'});
     if(error)throw error;
     cloudUser=res?.user||res?.session?.user||null;
-    $('cloudOtp').value='';
+    cloudAuthMode='login';
+    resetCloudOtpVerification();
     setCloudStatus('متصل بحسابك السحابي',true);
-    setCloudMessage('تم تسجيل الدخول بنجاح. سيظل الحساب مسجلاً على هذا الجهاز حتى تختار تسجيل الخروج.');
-    toast('تم تسجيل الدخول بنجاح');
+    setCloudMessage('تم تأكيد الرمز وتسجيل الدخول. سيظل الحساب مسجلاً على هذا الجهاز حتى تختار تسجيل الخروج.');
+    toast('تم تأكيد الرمز وتسجيل الدخول');
   }catch(err){setCloudMessage('تعذر تأكيد الرمز: '+(err.message||'الرمز غير صحيح أو انتهت صلاحيته.'),true)}
   finally{$('cloudVerifyOtp').disabled=false}
 };
+$('cloudResendOtp').onclick=async()=>{
+  if(!cloudClient||!cloudOtpEmail){setCloudMessage('ابدأ التسجيل أو تسجيل الدخول لإرسال رمز جديد.',true);return}
+  try{
+    $('cloudResendOtp').disabled=true;
+    $('cloudVerifyOtp').disabled=true;
+    $('cloudCancelOtp').disabled=true;
+    setCloudMessage('جارٍ إعادة إرسال الرمز...');
+    const result=cloudOtpFlow==='signup'
+      ?await cloudClient.auth.resend({type:'signup',email:cloudOtpEmail})
+      :await cloudClient.auth.signInWithOtp({email:cloudOtpEmail,options:{shouldCreateUser:false}});
+    if(result.error)throw result.error;
+    setCloudMessage('تم طلب إعادة إرسال الرمز. افحص بريدك قبل طلب رمز آخر.');
+  }catch(err){setCloudMessage('تعذرت إعادة إرسال الرمز: '+(err.message||'تحقق من إعدادات البريد ومعدل الإرسال.'),true)}
+  finally{$('cloudResendOtp').disabled=false;$('cloudVerifyOtp').disabled=false;$('cloudCancelOtp').disabled=false}
+};
+$('cloudCancelOtp').onclick=()=>{resetCloudOtpVerification();setCloudMessage('أدخل بريدك الإلكتروني واختر إنشاء حساب أو تسجيل الدخول.')};
 $('cloudLogout').onclick=async()=>{if(!cloudClient){setCloudMessage('لا يوجد اتصال سحابي نشط.',true);return}try{const {error}=await cloudClient.auth.signOut();if(error)throw error;cloudUser=null;setCloudStatus('تم تسجيل الخروج');setCloudMessage('تم تسجيل الخروج. بياناتك المحلية لم تتأثر.')}catch(err){setCloudMessage('تعذر تسجيل الخروج: '+err.message,true)}};
 $('deleteCloudAccount').onclick=async()=>{try{const user=await requireCloudUser();if(!confirm('تحذير نهائي: سيتم حذف حسابك السحابي نهائياً وكل النسخ السحابية المرتبطة به. لن تُحذف البيانات المحلية من هذا الجهاز. هل تريد المتابعة؟'))return;setCloudMessage('جارٍ حذف الحساب والنسخ السحابية...');const {error}=await cloudClient.functions.invoke('delete-account',{body:{}});if(error)throw error;try{await cloudClient.auth.signOut({scope:'local'})}catch(_){}cloudUser=null;setCloudStatus('تم حذف الحساب');setCloudMessage('تم حذف الحساب السحابي وبياناته بنجاح. البيانات المحلية على هذا الجهاز لم تُحذف.');toast('تم حذف الحساب السحابي')}catch(err){setCloudMessage('تعذر حذف الحساب: '+err.message,true)}};
 // Automatic backup: every successful local save is queued and uploaded after a short debounce.

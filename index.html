@@ -882,7 +882,7 @@
 <img alt="رسم توضيحي لقسم الإعدادات" class="section-art" decoding="async" loading="lazy" src="./assets/sections/settings.svg"/>
 <article class="panel cloud-panel">
 <div class="row between"><div><span class="eyebrow">CLOUD SYNC</span><h3>الاتصال السحابي والمزامنة</h3><img alt="رسم توضيحي لمحتوى البطاقة" class="panel-illustration" decoding="async" loading="lazy" src="./assets/illustrations/card-207.svg"/></div><span class="cloud-status" id="cloudStatus">غير مُعدّ</span></div>
-<p>سجّل الدخول ببريدك الإلكتروني ورمز تحقق مؤقت من 6 أرقام لمزامنة بياناتك بين أجهزتك. يمكن إنشاء الحساب تلقائياً عند أول تسجيل؛ ويظل الحفظ المحلي متاحاً دون إنترنت.</p>
+<p>أنشئ حساباً جديداً ببريدك الإلكتروني وكلمة مرور، ثم أكّد التسجيل برمز مؤقت من 6 أرقام. تسجيل الدخول للحسابات الحالية يظل برمز البريد؛ ويظل الحفظ المحلي متاحاً دون إنترنت.</p>
 <div id="cloudAdvanced">
 <div class="fields">
 <label>رابط مشروع Supabase<input autocomplete="url" id="supabaseUrl" placeholder="https://xxxx.supabase.co" type="url"/></label>
@@ -893,13 +893,15 @@
 </div>
 <div class="fields">
 <label class="wide">البريد الإلكتروني<input aria-describedby="cloudOtpHelp" autocomplete="email" id="cloudEmail" inputmode="email" maxlength="254" placeholder="name@example.com" type="email"/></label>
-<label class="wide">رمز التحقق المكوّن من 6 أرقام<input aria-describedby="cloudOtpHelp" autocomplete="one-time-code" id="cloudOtp" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" type="text"/></label>
+<label class="wide" hidden="" id="cloudSignupPasswordField">كلمة مرور الحساب الجديد<input autocomplete="new-password" id="cloudSignupPassword" type="password"/></label>
+<label class="wide" hidden="" id="cloudOtpField">رمز التحقق المكوّن من 6 أرقام<input aria-describedby="cloudOtpHelp" autocomplete="one-time-code" id="cloudOtp" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" type="text"/></label>
 </div>
-<small class="muted" id="cloudOtpHelp">اكتب بريدك الإلكتروني، وسنرسل رمز تحقق من 6 أرقام. يمكن إنشاء الحساب تلقائياً عند أول تسجيل. لا تشارك الرمز مع أي شخص.</small>
-<div class="actions"><button class="primary" id="cloudSendOtp">إرسال رمز التحقق</button><button class="secondary" id="cloudVerifyOtp">تأكيد الرمز وتسجيل الدخول</button><button class="secondary" id="cloudLogout">تسجيل الخروج</button></div>
+<small class="muted" id="cloudOtpHelp">اختر إنشاء حساب جديد أو تسجيل الدخول إلى حساب موجود.</small>
+<div class="actions" id="cloudAuthModeOptions"><button aria-pressed="true" class="primary" id="cloudLoginMode">تسجيل الدخول برمز</button><button aria-pressed="false" class="secondary" id="cloudSignupMode">إنشاء حساب جديد</button></div>
+<div class="actions"><button class="primary" id="cloudSendOtp">إرسال رمز تسجيل الدخول</button><button class="primary" hidden="" id="cloudCreateAccount">إنشاء الحساب وإرسال رمز</button><button class="secondary" hidden="" id="cloudVerifyOtp">تأكيد رمز التسجيل</button><button class="secondary" hidden="" id="cloudResendOtp">إعادة إرسال الرمز</button><button class="secondary" hidden="" id="cloudCancelOtp">رجوع</button><button class="secondary" id="cloudLogout">تسجيل الخروج</button></div>
 <div class="actions"><button class="primary" id="cloudPush">رفع بيانات هذا الجهاز للسحابة</button><button class="secondary" id="cloudPull">استعادة البيانات من السحابة</button></div>
 <div class="actions"><button class="danger" id="deleteCloudAccount">حذف الحساب والبيانات السحابية نهائياً</button></div>
-<p aria-live="polite" class="notice" id="cloudMessage">أدخل بريدك الإلكتروني لإرسال رمز تحقق من 6 أرقام.</p><small class="muted">المزامنة التلقائية: تُرفع التعديلات بعد حفظها عند تسجيل الدخول وتوفر الإنترنت. على الجهاز الجديد استخدم «استعادة البيانات من السحابة» بعد التأكد من الحساب.</small>
+<p aria-live="polite" class="notice" id="cloudMessage">اختر إنشاء حساب جديد أو تسجيل الدخول إلى حساب موجود.</p><small class="muted">المزامنة التلقائية: تُرفع التعديلات بعد حفظها عند تسجيل الدخول وتوفر الإنترنت. على الجهاز الجديد استخدم «استعادة البيانات من السحابة» بعد التأكد من الحساب.</small>
 </article>
 <div class="grid two">
 <article class="panel"><h3>البيانات والنسخ الاحتياطي</h3><img alt="رسم توضيحي لمحتوى البطاقة" class="panel-illustration" decoding="async" loading="lazy" src="./assets/illustrations/card-208.svg"/><p>يتم حفظ البيانات محلياً في متصفح هذا الجهاز.</p><div class="actions"><button class="primary" id="exportData">تصدير نسخة احتياطية JSON</button><label class="file-button">استيراد نسخة احتياطية<input accept="application/json" id="importData" type="file"/></label></div><button class="danger" id="clearData">حذف كل البيانات المحلية</button></article>
