@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const app=await readFile('app.js','utf8');
+const v71=await readFile('road-platform-v71.js','utf8');
+const v72=await readFile('road-platform-v72.js','utf8');
+const v73=await readFile('road-platform-v73.js','utf8');
+const pkg=JSON.parse(await readFile('package.json','utf8'));
+assert.equal(pkg.version,'79.0.0');
+for(const key of ['road_pro_v71_layers','road_pro_v72_inspections','road_pro_v73_commercial']) assert.ok(app.includes(key),`cloud payload missing ${key}`);
+for(const token of ['roadLayers','roadInspections','roadCommercial','roadpro-cloud-restored']) assert.ok(app.includes(token),`restore missing ${token}`);
+for(const js of [v71,v72,v73]) assert.ok(js.includes('REP_QUEUE_CLOUD_SYNC') && js.includes('roadpro-cloud-restored'),'module must queue sync and refresh after restore');
+console.log('V74 online sync payload, restore hooks and auto-sync triggers passed.');

@@ -1,0 +1,13 @@
+#engineering-inspector .rei-kpis{margin:16px 0}
+.rei-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.rei-panel{border-top:3px solid var(--gold);min-width:0}
+.rei-panel h2{margin-top:2px}
+.rei-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0}
+.rei-form label,.rei-calc label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13px}
+.rei-form input,.rei-form select,.rei-calc input{width:100%;min-width:0}
+.rei-form button{grid-column:1/-1}
+.rei-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+.rei-row>div{min-width:0}.rei-row b{display:block}.rei-row small{display:block;color:var(--muted);line-height:1.7;overflow-wrap:anywhere}
+.rei-row button{flex:0 0 auto}.rei-calc{padding:12px 0;border-bottom:1px solid var(--line)}.rei-calc h3{font-size:16px}.rei-calc .fields{margin:10px 0}.rei-calc .result{display:block;margin-top:10px;white-space:normal}
+.rei-disclaimer{margin:16px 0;padding:14px;border:1px solid color-mix(in srgb,var(--gold) 50%,var(--line));border-radius:14px;color:var(--muted);line-height:1.8}
+@media(max-width:760px){.rei-grid{grid-template-columns:1fr}.rei-form{grid-template-columns:1fr}.rei-row{align-items:flex-start}.rei-row button{font-size:12px;padding:8px}}

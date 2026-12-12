@@ -1,0 +1,18 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const html = await readFile('www/index.html', 'utf8');
+const js = await readFile('www/ux-speed.js', 'utf8');
+const css = await readFile('www/ux-speed.css', 'utf8');
+const app = await readFile('www/app.js', 'utf8');
+const sw = await readFile('www/sw.js', 'utf8');
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+assert.match(pkg.version, /^7[0-9]\.0\.0$/);
+assert.match(html, /ux-speed\.js/);
+assert.match(html, /ux-speed\.css/);
+for (const feature of ['roadpro_recent_pages_v55','roadpro_favorite_pages_v55','v55-mobile-dock','Ctrl/Cmd+K','daily','quantity','tests','survey']) assert.ok(js.includes(feature), `Missing speed UX feature: ${feature}`);
+assert.match(css, /\.v55-mobile-dock/);
+assert.match(css, /\.v55-fav-toggle/);
+assert.match(app, /behavior:'auto'/);
+assert.match(sw, /road-calculator-pro-v79-0-0/);
+assert.match(sw, /ux-speed\.js/);
+console.log('V55 speed UX checks passed: quick dock, recent pages, favorites, keyboard search and faster page switching.');

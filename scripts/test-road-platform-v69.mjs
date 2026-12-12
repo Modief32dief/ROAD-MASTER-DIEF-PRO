@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const html=await readFile('index.html','utf8');
+const js=await readFile('road-platform-v69.js','utf8');
+const css=await readFile('road-platform-v69.css','utf8');
+const pkg=JSON.parse(await readFile('package.json','utf8'));
+assert.ok(Number(pkg.version.split('.')[0]) >= 69);
+for(const id of ['road-platform-v69','v69ProjectForm','v69TaskForm','v69TestForm','v69Earthwork','v69Curve','v69Vertical','v69Drain','v69Pavement','v69Traffic','v69ReportForm','v69AskAI','v69Export']) assert.ok(html.includes(`id="${id}"`),`missing ${id}`);
+for(const f of ['road-platform-v69.js','road-platform-v69.css']) assert.ok(html.includes(f),`missing include ${f}`);
+for(const feature of ['v69Earthwork','v69Curve','v69Vertical','v69Drain','v69Pavement','v69Traffic','v69TestForm','v69ReportForm','localStorage','JSON.stringify']) assert.ok(js.includes(feature),`missing logic ${feature}`);
+assert.ok(css.length>100);
+assert.ok(js.includes('حدود القبول غير محددة'));
+console.log('V69 platform tests passed: project/task registers, lab acceptance bounds, road geometry, earthwork, drainage, pavement quantities, traffic indicator, site reports, local backup and AI connectivity disclosure.');

@@ -1,0 +1,18 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const html=await readFile('www/index.html','utf8');
+const js=await readFile('www/usability-ar.js','utf8');
+const css=await readFile('www/usability-ar.css','utf8');
+const pkg=JSON.parse(await readFile('package.json','utf8'));
+assert.match(pkg.version, /^7[0-9]\.0\.0$/);
+assert.match(html,/usability-ar\.js/);
+assert.match(html,/usability-ar\.css/);
+assert.match(html,/ابدأ شغلك بسرعة/);
+assert.match(js,/function addFieldGuides/);
+assert.match(js,/function orderNavigation/);
+assert.match(js,/function addTechnicalGlossary/);
+for(const term of ['BOQ','CBR','NCR','CAPA','MIR','WIR','RFI','GIS','GPS','JMF','ESAL','PCI','SN','ITP']) assert.ok(js.includes(term),`Missing Arabic glossary for ${term}`);
+for(const group of ['ابدأ هنا','شغل الموقع والحسابات','المعمل والجودة والسلامة','التصميم والهندسة','المكتب الفني وإدارة المشروع','المراجع والمساعدة']) assert.ok(js.includes(group),`Missing navigation group ${group}`);
+assert.match(css,/\.ar-field-help/);
+assert.match(css,/\.page-quick-guide/);
+console.log('V54 usability checks passed: Arabic field hints, technical glossary, grouped priority navigation and quick workflow.');

@@ -1,0 +1,17 @@
+{
+  "appId": "com.roadcalculator.pro",
+  "appName": "ROAD CALCULATOR PRO",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#1769aa",
+      "sound": "beep.wav"
+    }
+  }
+}

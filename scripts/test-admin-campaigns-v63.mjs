@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const js=await readFile('admin-campaigns-v63.js','utf8');
+const html=await readFile('index.html','utf8');
+const build=await readFile('build-web.mjs','utf8');
+const pkg=JSON.parse(await readFile('package.json','utf8'));
+assert.ok(Number(pkg.version.split('.')[0]) >= 63, 'release major must be 63 or newer');
+for(const marker of ['roadProCampaignDraftsV63','campaignForm','campaignAudience','campaignPriority','delivery:\'not-sent\'','exportCampaigns','status:\'draft\'']) assert.ok(js.includes(marker),`missing ${marker}`);
+assert.ok(html.includes('admin-campaigns-v63.js')&&html.includes('admin-campaigns-v63.css'));
+assert.ok(build.includes('admin-campaigns-v63.js')&&build.includes('admin-campaigns-v63.css'));
+console.log('V63 campaign workflow tests passed: local drafts, audience metadata, priority, JSON export and explicit no-delivery state.');

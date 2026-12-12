@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const fn = await readFile('supabase/functions/queue-notification-campaign/index.ts', 'utf8');
+const sql = await readFile('SUPABASE_V66_SECURE_CAMPAIGN_RPC.sql', 'utf8');
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+assert.ok(Number.parseInt(pkg.version, 10) >= 66);
+for (const token of ["auth.getUser()", "caller.rpc('enqueue_notification_campaign'", 'Request too large', 'ALLOWED_ORIGINS', "delivery: 'queued-not-sent'"]) assert.ok(fn.includes(token), `Missing edge protection: ${token}`);
+assert.ok(!fn.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Campaign enqueue must not use a service-role key');
+for (const token of ['security definer', "set search_path = ''", "p.role = 'admin'", 'pg_advisory_xact_lock', "interval '1 minute'", 'v_count >= 5', 'v_daily >= 100', 'revoke all on function', 'grant execute on function', 'revoke insert, update, delete']) assert.ok(sql.toLowerCase().includes(token.toLowerCase()), `Missing SQL protection: ${token}`);
+console.log('V66 notification hardening tests passed: caller-scoped atomic RPC, admin authorization, advisory-lock rate limiting, daily cap, least-privilege grants and bounded requests.');

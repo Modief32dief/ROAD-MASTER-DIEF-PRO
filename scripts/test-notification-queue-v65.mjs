@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const fn=await readFile('supabase/functions/queue-notification-campaign/index.ts','utf8');
+const sql=await readFile('SUPABASE_V65_CAMPAIGN_QUEUE.sql','utf8');
+const ui=await readFile('admin-campaigns-v63.js','utf8');
+const cfg=await readFile('supabase/config.toml','utf8');
+const pkg=JSON.parse(await readFile('package.json','utf8'));
+assert.ok(Number.parseInt(pkg.version,10)>=65);
+for(const x of ['auth.getUser()','caller.rpc(\'enqueue_notification_campaign\'']) assert.ok(fn.includes(x),`missing ${x}`);
+assert.match(sql,/enable row level security/i); assert.match(sql,/Admins can view notification campaigns/); assert.match(sql,/revoke all on public\.notification_campaigns from anon, authenticated/i);
+assert.match(cfg,/\[functions\.queue-notification-campaign\]\s+verify_jwt = true/);
+assert.match(ui,/functions\.invoke\('queue-notification-campaign'/); assert.match(ui,/لم يتم إرسال إشعار بعد/);
+console.log('V65 campaign queue regression checks passed: authenticated invocation, RLS, protected writes and explicit queued-not-sent state.');

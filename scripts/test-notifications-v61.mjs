@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const js=await readFile('notifications-v59.js','utf8');
+const css=await readFile('notifications-v59.css','utf8');
+const pkg=JSON.parse(await readFile('package.json','utf8'));
+assert.ok(Number(pkg.version.split('.')[0]) >= 63, 'release major must be 63 or newer');
+for(const marker of ['notifyCategory','notifyPriority','notifyFilter','data-done-notify','data-snooze-notify','10*60*1000','cancelNative(item)','item.done=true']) assert.ok(js.includes(marker),`missing ${marker}`);
+assert.match(js,/priority==='high'/);
+assert.match(js,/category\|\|'عام'/);
+assert.match(css,/notify-actions/);
+console.log('V61 notification workflow tests passed: categories, priority, filters, completion and snooze.');

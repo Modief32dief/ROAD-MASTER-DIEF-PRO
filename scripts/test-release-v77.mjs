@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { checkReleasePipelines } from './check-release-pipelines.mjs';
+const pkg=JSON.parse(await readFile('package.json','utf8'));
+assert.equal(pkg.version,'79.0.0');
+const sw=await readFile('sw.js','utf8');
+assert.match(sw,/road-calculator-pro-v79-0-0/);
+const ignore=await readFile('.gitignore','utf8');
+for(const file of ['supabase/functions/road-ai-assistant/index.ts','supabase/functions/delete-account/index.ts','supabase/functions/queue-notification-campaign/index.ts']) assert.ok(!ignore.split(/\r?\n/).map(x=>x.trim()).includes(file),`${file} must be committed`);
+const netlify=await readFile('netlify.toml','utf8');
+assert.deepEqual(await checkReleasePipelines(netlify,pkg.scripts),[]);
+console.log('V78 release-hardening tests passed: version/cache alignment, Edge Function source inclusion and CI regression gates.');

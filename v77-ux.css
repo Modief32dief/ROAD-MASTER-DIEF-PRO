@@ -1,0 +1,22 @@
+/* V77 navigation and field-entry polish */
+.v77-nav-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:8px 0 3px;padding:11px 10px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff0b;color:#cbd9e8;text-align:start;font:inherit;font-size:12px;font-weight:850;cursor:pointer}
+.v77-nav-heading:hover,.v77-nav-heading:focus-visible{background:#ffffff18;color:#fff;outline:2px solid #e4b723;outline-offset:2px}
+.v77-nav-chevron{font-size:17px;line-height:1;transition:transform .18s ease}
+.v77-nav-heading[aria-expanded="true"] .v77-nav-chevron{transform:rotate(180deg)}
+#nav .nav-item[hidden]{display:none!important}
+.fields label,.panel>label{transition:border-color .16s ease,box-shadow .16s ease,background .16s ease}
+.fields label:focus-within,.panel>label:focus-within,.v77-field-focused{border-color:var(--accent,#2879b8)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#2879b8) 13%,transparent)}
+.fields input,.fields select,.fields textarea,.panel input,.panel select,.panel textarea{min-height:46px;padding:10px 12px;line-height:1.45;max-width:100%;width:100%;}
+.fields textarea,.panel textarea{min-height:92px;resize:vertical}
+.v77-required-field> :first-child::after{content:' *';color:#d04444;font-weight:900}
+.v77-invalid-field{border-color:#d04444!important;box-shadow:0 0 0 3px #d0444420!important}
+button,.nav-item,input,select,textarea{touch-action:manipulation}
+@media(max-width:720px){
+ .v77-nav-heading{min-height:46px;margin:6px 0 2px;padding:12px}
+ #nav .nav-item{min-height:46px;padding:11px 12px}
+ .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .fields label,.panel>label{min-height:0;padding:10px;font-size:12px}
+ .fields input,.fields select,.fields textarea,.panel input,.panel select,.panel textarea{font-size:16px;min-height:48px}
+}
+@media(max-width:480px){.fields{grid-template-columns:1fr}.fields .wide{grid-column:auto}.page .panel{padding:13px}.actions button,.hero-actions button{min-height:46px}}
+@media(prefers-reduced-motion:reduce){.v77-nav-chevron,.fields label,.panel>label{transition:none!important}}

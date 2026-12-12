@@ -1,0 +1,21 @@
+/* V55 speed-first navigation and quick access */
+.v55-quick-access{margin:14px 0;padding:14px}
+.v55-quick-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:10px}
+.v55-quick-heading h2{margin:0;font-size:18px}.v55-quick-heading small,.v55-empty{color:var(--muted);font-size:12px}
+.v55-shortcut-group{margin-top:10px}.v55-shortcut-group>b{display:block;margin-bottom:7px;font-size:13px}
+.v55-shortcut-row{display:flex;gap:8px;flex-wrap:wrap}
+.v55-shortcut{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.v55-shortcut:active{transform:scale(.98)}
+.v55-fav-toggle{display:inline-flex;align-items:center;justify-content:center;margin-inline-start:auto;flex:0 0 30px;width:30px;height:28px;border-radius:8px;color:#d49a16;font-size:18px;line-height:1;cursor:pointer;user-select:none}.nav-item[data-favorite="true"] .v55-fav-toggle{background:color-mix(in srgb,#d49a16 12%,transparent)}.nav-item:focus-visible,.v55-dock-button:focus-visible,.v55-shortcut:focus-visible{outline:2px solid var(--accent,#1683b7);outline-offset:2px}
+.nav-item{gap:7px}.nav-item .v55-fav-toggle{order:5}
+.v55-mobile-dock{display:none}
+@media(max-width:720px){
+ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ .v55-mobile-dock{position:fixed;z-index:999;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--panel) 94%,transparent);border-top:1px solid var(--line);box-shadow:0 -5px 20px #00000012;backdrop-filter:blur(12px)}
+ .v55-dock-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+ .v55-dock-button span{font-size:19px;line-height:1.2}.v55-dock-button small{font-size:10px;font-weight:700}.v55-dock-button.active{background:color-mix(in srgb,var(--accent,#1683b7) 13%,var(--panel));color:var(--accent,#1683b7)}
+ .v55-quick-access{padding:11px}.v55-shortcut{padding:8px 10px}
+}
+@media(prefers-reduced-motion:reduce){.v55-shortcut:active{transform:none}}
+
+@media(max-width:720px){.v55-mobile-dock{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}}

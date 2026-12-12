@@ -1,0 +1,175 @@
+/* V79: retain the classic information architecture; refresh only the palette and mobile navigation placement. */
+:root{--navy:#102b46;--navy2:#174b68;--gold:#35c6bd;--bg:#eef4f7;--card:#ffffff;--text:#172f43;--muted:#647b8b;--line:#d7e4e9;--accent:#35c6bd;--shadow:0 8px 26px rgba(16,43,70,.09)}
+body{background:var(--bg);color:var(--text)}
+.topbar{background:linear-gradient(112deg,#102b46 0%,#174b68 58%,#187d83 100%);border-bottom:1px solid rgba(255,255,255,.15)}
+.logo,.avatar{background:#35c6bd;color:#102b46}
+.primary{background:linear-gradient(135deg,#45d2c5,#22aaa8);color:#082f3b;box-shadow:0 5px 14px rgba(30,174,169,.18)}
+.secondary{background:#dceef0;color:#174b68}
+.nav-item:hover,.nav-item.active{background:#35c6bd;color:#102b46}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:#35c6bd}
+.hero{background:linear-gradient(115deg,#102b46 0%,#17516d 68%,#168b8b 100%)}
+.tile.blue{background:linear-gradient(135deg,#2479bd,#18558d)}.tile.green{background:linear-gradient(135deg,#27a987,#16765f)}.tile.teal{background:linear-gradient(135deg,#24b8b0,#167e86)}
+.notice{border-right-color:#35c6bd;background:#e5f7f5;color:#22545a}
+/* Keep the original sidebar/navigation controls, but place them as a compact horizontal strip below the brand on phones. */
+@media(max-width:720px){
+ .sidebar{position:sticky;top:0;height:auto;min-height:0;padding:7px 9px;background:linear-gradient(90deg,#102b46,#174b68);z-index:25;overflow:hidden;white-space:normal}
+ .profile,.side-note{display:none!important}
+ .global-search-wrap{display:block;width:100%;margin:0 0 6px;padding:0 2px}
+ #nav{display:flex;flex-flow:row nowrap;align-items:center;gap:6px;width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 1px 5px;scrollbar-width:thin;scroll-snap-type:x proximity}
+ #nav .nav-item{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:auto;min-height:38px;margin:0;padding:7px 11px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(255,255,255,.09);color:#eaf7f8;font-size:12px;scroll-snap-align:start}
+ #nav .nav-item span{display:inline;font-size:12px;white-space:nowrap}
+ #nav .nav-item .ui-element-art{width:19px;height:19px;margin:0 0 0 3px}
+ #nav .nav-item.active,#nav .nav-item:hover{background:#35c6bd;color:#102b46;border-color:#35c6bd}
+ main{padding-top:14px}
+}
+
+
+/* V79.1: unified horizontal section rail at the top on phones, tablets and desktop. */
+.topbar{position:sticky;top:0;z-index:60}
+.shell{display:block;max-width:1600px;margin:0 auto}
+.sidebar{position:sticky;top:76px;z-index:50;height:auto;min-height:0;padding:8px 14px 7px;overflow:visible;background:linear-gradient(90deg,#102b46,#174b68);border-bottom:1px solid rgba(255,255,255,.14)}
+.sidebar .profile,.sidebar .side-note{display:none!important}
+.global-search-wrap{display:block;max-width:420px;margin:0 auto 7px;padding:0 2px}
+.global-search-wrap>small{display:none!important}
+.module-search{width:100%;min-height:36px;border-radius:10px}
+#nav{display:flex;flex-flow:row nowrap;align-items:center;gap:7px;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:3px 2px 7px;scrollbar-width:thin;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain}
+#nav .nav-item{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:auto;min-height:40px;margin:0;padding:8px 12px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(255,255,255,.08);color:#eaf7f8;font-size:12px;white-space:nowrap;scroll-snap-align:start}
+#nav .nav-item span{display:inline;font-size:12px;white-space:nowrap}
+#nav .nav-item .ui-element-art{width:18px;height:18px;margin-inline-end:4px}
+#nav .nav-item.active,#nav .nav-item:hover{background:#35c6bd;color:#102b46;border-color:#35c6bd}
+/* Keep the main engineering workflows; remove duplicate and non-engineering shortcuts from the visible rail only. */
+#nav .nav-item[data-page="azkar"],#nav .nav-item[data-page="hr"]{display:none!important}
+#nav .nav-item[data-page="quantity"] + .nav-item[data-page="quantity"],
+#nav .nav-item[data-page="lab-advanced"] + .nav-item[data-page="lab-advanced"]{display:none!important}
+main{padding:18px;min-width:0}
+@media(max-width:720px){
+ .sidebar{top:58px;padding:7px 9px;background:linear-gradient(90deg,#102b46,#174b68)}
+ .global-search-wrap{max-width:none;margin-bottom:6px}
+ #nav{gap:6px;padding-bottom:5px}
+ #nav .nav-item{min-height:38px;padding:7px 10px}
+ main{padding:12px}
+}
+@media(min-width:721px){
+ .sidebar{top:76px}
+ .global-search-wrap{max-width:460px}
+}
+/* V79 requested UI-only change: keep every module, display the full navigation horizontally. */
+.shell {
+  display: block !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+.sidebar {
+  position: sticky !important;
+  top: 76px !important;
+  z-index: 9;
+  display: flex !important;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: 132px;
+  padding: 8px 12px !important;
+  overflow: visible !important;
+  white-space: normal;
+}
+.profile {
+  flex: 0 0 auto;
+  margin: 0 4px 0 0 !important;
+  padding: 4px 8px !important;
+  border: 0 !important;
+  white-space: nowrap;
+}
+.global-search-wrap {
+  flex: 0 0 210px;
+  min-width: 150px;
+  margin: 0 !important;
+}
+#nav {
+  display: flex !important;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  padding: 4px 2px 8px;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  white-space: nowrap;
+  direction: rtl;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#nav .nav-item {
+  display: inline-flex !important;
+  flex: 0 0 auto;
+  align-items: center;
+  width: auto !important;
+  min-width: max-content;
+  margin: 0 !important;
+  padding: 9px 12px;
+  white-space: nowrap;
+  text-align: center;
+}
+#nav .nav-item span { white-space: nowrap; }
+#nav .nav-item img {
+  flex: 0 0 auto;
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+}
+main#main { min-width: 0; width: 100%; }
+
+@media (max-width: 1000px) {
+  .sidebar {
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    max-height: none;
+  }
+  .profile { padding-block: 2px !important; }
+  .global-search-wrap { flex: 1 1 210px; }
+  #nav { flex: 1 0 100%; width: 100%; }
+}
+
+@media (max-width: 720px) {
+  .sidebar {
+    display: block !important;
+    position: sticky !important;
+    top: 61px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none;
+    padding: 7px !important;
+    overflow: visible !important;
+    white-space: normal;
+  }
+  .profile, .side-note { display: none !important; }
+  .global-search-wrap {
+    display: block !important;
+    width: 100% !important;
+    max-width: none;
+    margin: 0 0 5px !important;
+  }
+  #nav {
+    display: flex !important;
+    flex-flow: row nowrap;
+    width: 100%;
+    gap: 5px;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 3px 1px 7px;
+    direction: rtl;
+  }
+  #nav .nav-item {
+    flex: 0 0 auto;
+    width: auto !important;
+    padding: 9px 11px;
+    font-size: 12px !important;
+  }
+  #nav .nav-item span { font-size: 12px !important; }
+}

@@ -1,0 +1,26 @@
+/* V48.3 — productivity analytics and premium visual layer */
+.productivity-kpis .stat{position:relative;overflow:hidden;background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--gold) 7%,var(--card)))}
+.productivity-kpis .stat strong{font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.productivity-panel{position:relative;overflow:hidden;border-top:3px solid var(--gold)}
+.productivity-panel h2{margin-top:3px}
+.productivity-result{min-height:88px;white-space:pre-line;line-height:1.9}
+.productivity-meter{height:12px;border-radius:30px;background:var(--line);overflow:hidden;margin:16px 0 7px}
+.productivity-meter span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#d5a51c,#15966b);transition:width .35s ease}
+#productivity .library-entry{border-inline-start:3px solid var(--gold)}
+#productivity .hero-actions{margin:10px 0;gap:8px}
+#productivity .row.between{align-items:center;flex-wrap:wrap;gap:10px}
+#productivity .row.between h2{margin:8px 0}
+@media(max-width:720px){.productivity-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.productivity-kpis .stat strong{font-size:22px}#productivity .row.between .hero-actions{width:100%}}
+@media(prefers-reduced-motion:reduce){.productivity-meter span{transition:none}}
+/* Refined, consistent surfaces across the engineering workspace */
+:root{--rp-surface-radius:18px}
+.topbar{background:linear-gradient(110deg,#0c1e32,#153d5d 70%,#1b5876)}
+.hero{background:radial-gradient(circle at 85% 15%,#ffffff20,transparent 28%),linear-gradient(115deg,#0d2035 0%,#17466d 62%,#27708b 100%)}
+.stat,.panel,.page-head{border-radius:var(--rp-surface-radius)}
+.tile{position:relative;overflow:hidden;isolation:isolate;box-shadow:0 8px 22px #10243a14}
+.tile::after{content:"";position:absolute;inset:auto -25px -45px auto;width:120px;height:120px;border:1px solid #ffffff35;border-radius:50%;z-index:-1;transition:transform .25s ease}
+.tile:hover::after{transform:scale(1.22)}
+.nav-item.active{background:linear-gradient(90deg,#ffcf35,#f0b91e);color:#10243a}
+.page-head{background:linear-gradient(120deg,var(--card),color-mix(in srgb,var(--gold) 6%,var(--card)));padding:18px 20px;border:1px solid var(--line)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--gold) 75%,#fff);outline-offset:2px}
+@media(max-width:720px){main{padding:12px}.hero{border-radius:16px}.page-head{padding:14px}}

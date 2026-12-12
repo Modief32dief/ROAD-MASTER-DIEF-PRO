@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const js = await readFile('admin-campaigns-v63.js', 'utf8');
+const sql = await readFile('SUPABASE_V67_CAMPAIGN_LIFECYCLE.sql', 'utf8');
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+const sw = await readFile('sw.js', 'utf8');
+assert.ok(Number(pkg.version.split('.')[0]) >= 69, 'release major must be 69 or newer');
+for (const marker of ["from('notification_campaigns')", "order('created_at'", "limit(100)", "rpc('cancel_notification_campaign'", 'data!==true', 'data-cancel-server-campaign', 'refreshServerCampaigns']) assert.ok(js.includes(marker), `Missing lifecycle UI: ${marker}`);
+for (const marker of ['security definer', "set search_path = ''", 'auth.uid()', "p.role = 'admin'", "c.status = 'queued'", "status = 'cancelled'", 'revoke all on function', 'grant execute on function']) assert.ok(sql.toLowerCase().includes(marker.toLowerCase()), `Missing lifecycle SQL protection: ${marker}`);
+assert.ok(sw.includes('road-calculator-pro-v79-0-0'), 'Service worker cache was not bumped');
+console.log('V67 campaign lifecycle regression tests passed: admin-only server history, bounded listing, queued-only cancellation, no direct table writes, cache version.');

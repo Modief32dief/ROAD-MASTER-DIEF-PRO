@@ -1,0 +1,10 @@
+node_modules/
+www/
+.netlify/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+android/app/upload-keystore.jks
+android/app/signing.gradle

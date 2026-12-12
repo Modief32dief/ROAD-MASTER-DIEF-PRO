@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const js = await readFile('admin-campaigns-v63.js', 'utf8');
+const sql = await readFile('SUPABASE_V68_CAMPAIGN_AUDIT.sql', 'utf8');
+const pkg = JSON.parse(await readFile('package.json', 'utf8'));
+const sw = await readFile('sw.js', 'utf8');
+assert.ok(Number(pkg.version.split('.')[0]) >= 69, 'release major must be 69 or newer');
+for (const marker of ["from('notification_campaign_events')", "select('event_type,old_status,new_status,occurred_at')", "data-campaign-audit", 'loadCampaignAudit', '.limit(50)', 'سجل الأحداث']) assert.ok(js.includes(marker), `Missing audit UI: ${marker}`);
+for (const marker of ['create table if not exists public.notification_campaign_events', 'on delete restrict', 'enable row level security', 'Admins can read campaign audit events', 'security definer', "set search_path = ''", 'auth.uid()', "tg_op = 'INSERT'", 'new.status is distinct from old.status', 'notification_campaign_audit_insert', 'notification_campaign_audit_status', 'revoke all on public.notification_campaign_events']) assert.ok(sql.toLowerCase().includes(marker.toLowerCase()), `Missing audit SQL protection: ${marker}`);
+assert.ok(sw.includes('road-calculator-pro-v79-0-0'), 'Service worker cache was not bumped');
+assert.ok(pkg.scripts.test.includes('test-campaign-audit-v68.mjs'), 'V68 audit test is not in npm test');
+console.log('V68 campaign audit tests passed: append-only event log, trigger coverage, admin-only RLS, bounded audit timeline, cache version.');

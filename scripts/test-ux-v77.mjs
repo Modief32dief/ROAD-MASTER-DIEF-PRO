@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const pkg=JSON.parse(await readFile('package.json','utf8'));
+const html=await readFile('index.html','utf8');
+const build=await readFile('build-web.mjs','utf8');
+const js=await readFile('v77-ux.js','utf8');
+const css=await readFile('v77-ux.css','utf8');
+assert.equal(pkg.version,'79.0.0');
+assert.match(html,/v77-ux\.css/);assert.match(html,/v77-ux\.js/);
+assert.match(build,/v77-ux\.js/);assert.match(build,/v77-ux\.css/);
+assert.match(js,/aria-expanded/);assert.match(js,/inputmode/);assert.match(js,/MutationObserver/);
+assert.match(css,/max-width:480px/);assert.match(css,/min-height:48px/);
+console.log('V77 UX tests passed: accessible collapsible navigation, responsive single-column mobile forms, larger touch fields and numeric keyboard hints.');

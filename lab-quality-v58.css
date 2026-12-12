@@ -1,0 +1,13 @@
+.lab-workbench{margin:1.25rem 0;padding:clamp(1rem,2vw,1.5rem)}
+.lab-workbench .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.lab58-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.lab58-grid>.panel{padding:1rem;min-width:0}
+.lab58-grid h3{margin-top:0}
+.lab58-sieve-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.lab58-sieve-inputs label{min-width:0}
+.lab-workbench .fep-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.lab-workbench .fep-form label{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.lab-workbench .fep-form input,.lab-workbench .fep-form select{width:100%;min-width:0}
+.lab-workbench .fep-form small{line-height:1.55}
+.lab-workbench output.result{display:block;white-space:pre-line;margin-top:.75rem}
+@media(max-width:760px){.lab58-grid{grid-template-columns:1fr}.lab-workbench .fep-form,.lab58-sieve-inputs{grid-template-columns:1fr}.lab-workbench .page-head{display:block}}
