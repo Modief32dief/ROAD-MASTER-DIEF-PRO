@@ -453,7 +453,7 @@ function bindTools() {
 const cfg = () => window.REP_CONFIG || {};
 const cloudReady = () => typeof cloudClient !== 'undefined' && !!cloudClient;
 const SEEN_KEY = 'rep_auth_prompt_seen';
-let authTab = 'signin', authUser = null, authBusy = false, authHookedFor = null;
+let authTab = 'signin', authUser = null, authBusy = false, authHookedFor = null, authOtpType = null;
 
 function authMessage(ar, en, isError = false) {
   const m = el('authMsg'); if (!m) return; m.textContent = bi(ar, en); m.classList.toggle('error', isError); m.hidden = false;
@@ -544,29 +544,47 @@ function renderAuth() {
     return;
   }
   body.innerHTML = `<h2>${bi('تسجيل الدخول الآمن', 'Secure sign in')}</h2>
-    <p class="muted">${bi('اكتب بريدك الإلكتروني، وسنرسل رمز تحقق من 6 أرقام. يمكن إنشاء الحساب تلقائياً عند أول تسجيل.', 'Enter your email. We will send a six-digit verification code. Your account can be created automatically on first sign-in.')}</p>
+    <p class="muted">${bi('أنشئ حساباً بكلمة مرور لتأكيد التسجيل برمز من 6 أرقام، أو اختر تسجيل الدخول إلى حساب موجود بالبريد.', 'Create an account with a password and confirm signup with a six-digit code, or choose email sign-in for an existing account.')}</p>
     <div class="fields">
+      <label class="wide">${bi('نوع العملية', 'Action')}<select id="auAuthMode"><option value="signup">${bi('إنشاء حساب جديد', 'Create account')}</option><option value="email">${bi('تسجيل الدخول إلى حساب موجود', 'Sign in to existing account')}</option></select></label>
       <label class="wide">${bi('البريد الإلكتروني', 'Email address')}<input id="auEmail" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@example.com" required></label>
+      <label class="wide" id="auPasswordField">${bi('كلمة المرور', 'Password')}<input id="auPassword" type="password" autocomplete="new-password" minlength="6"></label>
       <label class="wide">${bi('رمز التحقق (6 أرقام)', 'Verification code (6 digits)')}<input id="auCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" aria-label="${bi('رمز التحقق', 'Verification code')}"></label>
     </div>
-    <div class="actions"><button class="secondary" id="auSend">${bi('إرسال الرمز إلى البريد', 'Send email code')}</button><button class="primary" id="auVerify">${bi('تأكيد الرمز وتسجيل الدخول', 'Verify and sign in')}</button></div>
+    <div class="actions"><button class="secondary" id="auSend">${bi('إرسال رمز التسجيل / الدخول', 'Send signup / sign-in code')}</button><button class="primary" id="auVerify">${bi('تأكيد الرمز وتسجيل الدخول', 'Verify and sign in')}</button></div>
     <p class="muted">${bi('قد تصل الرسالة إلى البريد غير الهام. لا تشارك الرمز مع أي شخص. تسجيل الدخول السحابي يحتاج اتصالاً بالإنترنت.', 'Check your spam folder if needed. Never share your code. Cloud sign-in requires internet access.')}</p>${msg}
     ${cfg().requireAccount ? '' : `<button class="linkish" id="authGuest">${bi('المتابعة بدون حساب', 'Continue without an account')}</button>`}
     <p class="muted"><a href="privacy-policy.html" target="_blank" rel="noopener">${bi('سياسة الخصوصية', 'Privacy policy')}</a></p>`;
   if (el('authGuest')) el('authGuest').onclick = closeAuth;
   const email = () => (el('auEmail')?.value || '').trim().toLowerCase();
+  el('auAuthMode').onchange = () => {
+    const signup = el('auAuthMode').value === 'signup';
+    el('auPasswordField').hidden = !signup;
+    el('auPassword').required = signup;
+  };
+  el('auAuthMode').onchange();
   el('auSend').onclick = () => run(async () => {
     if (!validEmail(email())) { authMessage('اكتب بريداً إلكترونياً صحيحاً.', 'Enter a valid email address.', true); return; }
-    const { error } = await cloudClient.auth.signInWithOtp({ email: email(), options: { shouldCreateUser: true, emailRedirectTo: undefined } });
+    const otpType = el('auAuthMode').value;
+    const password = el('auPassword').value;
+    if (otpType === 'signup' && password.length < 6) { authMessage('أدخل كلمة مرور لا تقل عن 6 أحرف.', 'Enter a password with at least 6 characters.', true); return; }
+    const { error } = otpType === 'signup'
+      ? await cloudClient.auth.signUp({ email: email(), password })
+      : await cloudClient.auth.signInWithOtp({ email: email(), options: { shouldCreateUser: false } });
     if (error) throw error;
+    authOtpType = otpType;
     authMessage('تم طلب إرسال رمز التحقق. افحص صندوق الوارد والرسائل غير المرغوب فيها.', 'Verification code requested. Check your inbox and spam folder.');
     el('auCode')?.focus();
   });
   el('auVerify').onclick = () => run(async () => {
-    const token = (el('auCode')?.value || '').trim();
-    if (!validEmail(email()) || !/^\d{6}$/.test(token)) { authMessage('أدخل البريد الصحيح والرمز المكوّن من 6 أرقام بالضبط.', 'Enter a valid email and exactly six digits.', true); return; }
-    const { error } = await cloudClient.auth.verifyOtp({ email: email(), token, type: 'email' });
+    const otpCode = (el('auCode')?.value || '').trim();
+    if (!validEmail(email()) || !/^\d{6}$/.test(otpCode)) { authMessage('أدخل البريد الصحيح والرمز المكوّن من 6 أرقام بالضبط.', 'Enter a valid email and exactly six digits.', true); return; }
+    if (!authOtpType) { authMessage('أرسل رمز تحقق جديداً أولاً.', 'Request a new verification code first.', true); return; }
+    const { error } = authOtpType === 'signup'
+      ? await cloudClient.auth.verifyOtp({ email: email(), token: otpCode, type: 'signup' })
+      : await cloudClient.auth.verifyOtp({ email: email(), token: otpCode, type: 'email' });
     if (error) throw error;
+    authOtpType = null;
     await refreshUser(); localStorage.setItem(SEEN_KEY, '1'); toast(bi('تم تسجيل الدخول بنجاح', 'Signed in successfully')); renderAuth();
   });
 }

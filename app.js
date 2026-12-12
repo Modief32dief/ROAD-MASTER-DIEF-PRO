@@ -490,6 +490,7 @@ let cloudSyncTimer=null;
 let cloudSyncInFlight=false;
 let cloudSyncQueued=false;
 let cloudSyncPaused=false;
+let cloudPendingOtpType=null;
 function cloudConfig(){const b=window.REP_CONFIG||{};if(b.supabaseUrl&&b.supabaseKey)return{url:b.supabaseUrl,key:b.supabaseKey,builtin:true};try{return JSON.parse(localStorage.getItem(cloudConfigKey)||'{}')}catch(e){return {}}}
 function cloudPayload(){let fieldSuite={},productivity=[],commercialPro={},projectControls={},intelligence={},governance={},engineeringInspector={},fieldEngineering={},labQuality={},roadLayers={},roadInspections={},roadCommercial={};try{labQuality=JSON.parse(localStorage.getItem('roadProLabQualityV58')||'{"samples":[],"sieve":[],"moisture":[]}')||{}}catch(_){}try{roadLayers=JSON.parse(localStorage.getItem('road_pro_v71_layers')||'{"layers":[]}')||{}}catch(_){}try{roadInspections=JSON.parse(localStorage.getItem('road_pro_v72_inspections')||'{"items":[]}')||{}}catch(_){}try{roadCommercial=JSON.parse(localStorage.getItem('road_pro_v73_commercial')||'{"items":[],"entries":[],"certificates":[]}')||{}}catch(_){}try{governance=JSON.parse(localStorage.getItem('roadProGovernanceV52')||'{}')||{}}catch(_){}try{engineeringInspector=JSON.parse(localStorage.getItem('roadProEngineeringV53')||'{}')||{}}catch(_){}try{fieldEngineering=JSON.parse(localStorage.getItem('roadProFieldEngineeringV57')||'{"layers":[],"paving":[],"earth":[],"survey":[]}')||{}}catch(_){}try{projectControls=JSON.parse(localStorage.getItem('roadProProjectControlsV50')||'{}')||{}}catch(_){}try{fieldSuite=JSON.parse(localStorage.getItem('roadProFieldSuiteV48')||'{}')||{}}catch(_){}try{productivity=JSON.parse(localStorage.getItem('roadProProductivityV483')||'[]')||[]}catch(_){}try{commercialPro=JSON.parse(localStorage.getItem('roadProCommercialV49')||'{}')||{}}catch(_){}try{intelligence=JSON.parse(localStorage.getItem('roadProIntelligenceV47')||'{}')||{}}catch(_){}return {...data,projectControls,intelligence,governance,roadLayers,roadInspections,roadCommercial,__roadProSync:{schema:7,clientId:(localStorage.getItem('road_pro_client_id')||(()=>{const id=crypto.randomUUID();localStorage.setItem('road_pro_client_id',id);return id})())},fieldSuite,productivity,commercialPro,engineeringInspector,fieldEngineering,labQuality};}
 function applyCloudPayload(payload){const clean={...(payload||{})};const fieldSuite=clean.fieldSuite,productivity=clean.productivity,commercialPro=clean.commercialPro,projectControls=clean.projectControls,intelligence=clean.intelligence,governance=clean.governance,engineeringInspector=clean.engineeringInspector,fieldEngineering=clean.fieldEngineering,labQuality=clean.labQuality,roadLayers=clean.roadLayers,roadInspections=clean.roadInspections,roadCommercial=clean.roadCommercial;delete clean.labQuality;delete clean.roadLayers;delete clean.roadInspections;delete clean.roadCommercial;delete clean.governance;delete clean.engineeringInspector;delete clean.fieldEngineering;delete clean.fieldSuite;delete clean.productivity;delete clean.commercialPro;delete clean.projectControls;delete clean.intelligence;delete clean.__roadProSync;data={...defaultData,...clean};if(fieldSuite&&typeof fieldSuite==='object')localStorage.setItem('roadProFieldSuiteV48',JSON.stringify(fieldSuite));if(Array.isArray(productivity))localStorage.setItem('roadProProductivityV483',JSON.stringify(productivity));if(commercialPro&&typeof commercialPro==='object')localStorage.setItem('roadProCommercialV49',JSON.stringify(commercialPro));if(projectControls&&typeof projectControls==='object')localStorage.setItem('roadProProjectControlsV50',JSON.stringify(projectControls));if(intelligence&&typeof intelligence==='object')localStorage.setItem('roadProIntelligenceV47',JSON.stringify(intelligence));if(governance&&typeof governance==='object')localStorage.setItem('roadProGovernanceV52',JSON.stringify(governance));if(engineeringInspector&&typeof engineeringInspector==='object')localStorage.setItem('roadProEngineeringV53',JSON.stringify(engineeringInspector));if(fieldEngineering&&typeof fieldEngineering==='object')localStorage.setItem('roadProFieldEngineeringV57',JSON.stringify(fieldEngineering));if(labQuality&&typeof labQuality==='object')localStorage.setItem('roadProLabQualityV58',JSON.stringify(labQuality));if(roadLayers&&typeof roadLayers==='object')localStorage.setItem('road_pro_v71_layers',JSON.stringify(roadLayers));if(roadInspections&&typeof roadInspections==='object')localStorage.setItem('road_pro_v72_inspections',JSON.stringify(roadInspections));if(roadCommercial&&typeof roadCommercial==='object')localStorage.setItem('road_pro_v73_commercial',JSON.stringify(roadCommercial));saveData();window.REP_REFRESH_PRODUCTIVITY?.();window.REP_REFRESH_COMMERCIAL_PRO?.();window.ROAD_PRO_REFRESH_CONTROLS?.();window.ROAD_PRO_REFRESH_COMMAND_CENTER?.();window.ROAD_PRO_REFRESH_GOVERNANCE?.();window.ROAD_PRO_REFRESH_ENGINEERING_INSPECTOR?.();window.ROAD_PRO_REFRESH_FIELD_ENGINEERING?.();window.ROAD_PRO_REFRESH_LAB_V58?.();window.dispatchEvent(new Event('roadpro-cloud-restored'));init();}
@@ -527,15 +528,27 @@ $('saveCloudConfig').onclick=()=>{
   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){setCloudMessage('أدخل رابط Supabase صحيحاً ومفتاح Publishable أو anon.',true);return}
   localStorage.setItem(cloudConfigKey,JSON.stringify({url,key}));cloudClient=null;window.ROAD_CLOUD_CLIENT=null;cloudUser=null;initCloud();toast('تم حفظ إعدادات الاتصال السحابي على هذا الجهاز');
 };
+$('cloudAuthMode').onchange=()=>{
+  const signup=$('cloudAuthMode').value==='signup';
+  $('cloudPasswordField').hidden=!signup;
+  $('cloudPassword').required=signup;
+};
+$('cloudAuthMode').onchange();
 $('cloudSendOtp').onclick=async()=>{
   if(!cloudClient){setCloudMessage(cloudConfig().builtin?'الاتصال السحابي غير جاهز. تحقق من الإنترنت.':'احفظ إعدادات Supabase أولاً.',true);return}
   const email=$('cloudEmail').value.trim().toLowerCase();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setCloudMessage('أدخل بريداً إلكترونياً صحيحاً.',true);return}
   try{
     $('cloudSendOtp').disabled=true;
-    setCloudMessage('جارٍ إرسال رمز تحقق من 6 أرقام إلى بريدك...');
-    const {error}=await cloudClient.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+    const otpType=$('cloudAuthMode').value;
+    const password=$('cloudPassword').value;
+    if(otpType==='signup'&&password.length<6){setCloudMessage('أدخل كلمة مرور لا تقل عن 6 أحرف لإنشاء الحساب.',true);return}
+    setCloudMessage(otpType==='signup'?'جارٍ إنشاء الحساب وإرسال رمز تحقق من 6 أرقام إلى بريدك...':'جارٍ إرسال رمز تحقق من 6 أرقام إلى بريدك...');
+    const {error}=otpType==='signup'
+      ?await cloudClient.auth.signUp({email,password})
+      :await cloudClient.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
     if(error)throw error;
+    cloudPendingOtpType=otpType;
     setCloudMessage('تم إرسال الرمز. افحص صندوق الوارد والرسائل غير المرغوب فيها، ثم أدخل الرمز خلال مدة صلاحيته.');
     $('cloudOtp').focus();
   }catch(err){setCloudMessage('تعذر إرسال الرمز: '+(err.message||'تحقق من إعدادات البريد في Supabase.'),true)}
@@ -543,13 +556,17 @@ $('cloudSendOtp').onclick=async()=>{
 };
 $('cloudVerifyOtp').onclick=async()=>{
   if(!cloudClient){setCloudMessage('الاتصال السحابي غير جاهز.',true);return}
-  const email=$('cloudEmail').value.trim().toLowerCase(),token=$('cloudOtp').value.trim();
+  const email=$('cloudEmail').value.trim().toLowerCase(),otpCode=$('cloudOtp').value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setCloudMessage('أدخل البريد الإلكتروني الذي استقبل الرمز.',true);return}
-  if(!/^\d{6}$/.test(token)){setCloudMessage('رمز التحقق يجب أن يتكون من 6 أرقام بالضبط.',true);return}
+  if(!/^\d{6}$/.test(otpCode)){setCloudMessage('رمز التحقق يجب أن يتكون من 6 أرقام بالضبط.',true);return}
+  if(!cloudPendingOtpType){setCloudMessage('أرسل رمز تحقق جديداً أولاً.',true);return}
   try{
     $('cloudVerifyOtp').disabled=true;setCloudMessage('جارٍ تأكيد الرمز وتسجيل الدخول...');
-    const {data:res,error}=await cloudClient.auth.verifyOtp({email,token,type:'email'});
+    const {data:res,error}=cloudPendingOtpType==='signup'
+      ?await cloudClient.auth.verifyOtp({email,token:otpCode,type:'signup'})
+      :await cloudClient.auth.verifyOtp({email,token:otpCode,type:'email'});
     if(error)throw error;
+    cloudPendingOtpType=null;
     cloudUser=res?.user||res?.session?.user||null;
     $('cloudOtp').value='';
     setCloudStatus('متصل بحسابك السحابي',true);
