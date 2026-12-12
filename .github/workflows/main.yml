@@ -52,7 +52,4 @@ steps:
       fi
 
       git commit -m "Extract complete ROAD MANAGER PRO project"
-
-      git fetch origin main
-      git pull --no-rebase --no-edit origin main
       git push origin HEAD:main
