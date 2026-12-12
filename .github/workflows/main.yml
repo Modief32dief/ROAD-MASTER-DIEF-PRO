@@ -1,65 +1,58 @@
-name: Extract ZIP
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
+    with:
+      token: ${{ secrets.GH_PAT }}
+      fetch-depth: 0
 
-on:
-  push:
-    branches:
-      - main
-    paths:
-      - '*.zip'
-      - '.github/workflows/main.yml'
-  workflow_dispatch:
+  - name: Install tools
+    run: |
+      sudo apt-get update
+      sudo apt-get install -y unzip rsync
 
-permissions:
-  contents: write
-  actions: write
+  - name: Find and validate ZIP
+    run: |
+      ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
+      if [ -z "$ZIP_FILE" ]; then
+        echo "ERROR: No ZIP file found in repository root"
+        exit 1
+      fi
+      unzip -t "$ZIP_FILE"
 
-jobs:
-  extract:
-    runs-on: ubuntu-latest
+  - name: Extract complete project
+    shell: bash
+    run: |
+      mkdir -p "$RUNNER_TEMP/project"
+      ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GH_PAT }}
+      unzip -o "$ZIP_FILE" -d "$RUNNER_TEMP/project"
 
-      - name: Install tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip rsync
+      shopt -s dotglob nullglob
+      ITEMS=("$RUNNER_TEMP/project"/*)
+      SOURCE="$RUNNER_TEMP/project"
 
-      - name: Find and validate ZIP
-        run: |
-          ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: No ZIP file found in repository root"
-            exit 1
-          fi
-          unzip -t "$ZIP_FILE"
+      if [ "${#ITEMS[@]}" -eq 1 ] && [ -d "${ITEMS[0]}" ]; then
+        SOURCE="${ITEMS[0]}"
+      fi
 
-      - name: Extract complete project
-        run: |
-          mkdir -p "$RUNNER_TEMP/project"
-          ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
-          unzip -o "$ZIP_FILE" -d "$RUNNER_TEMP/project"
-          shopt -s dotglob nullglob
-          ITEMS=("$RUNNER_TEMP/project"/*)
-          SOURCE="$RUNNER_TEMP/project"
-          if [ ${#ITEMS[@]} -eq 1 ] && [ -d "${ITEMS[0]}" ]; then
-            SOURCE="${ITEMS[0]}"
-          fi
-          rsync -a "$SOURCE/" ./ \
-            --exclude=".git/" \
-            --exclude="*.zip"
+      rsync -a "$SOURCE/" ./ \
+        --exclude=".git/" \
+        --exclude="*.zip"
 
-      - name: Commit extracted project
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No new changes"
-          else
-            git commit -m "Extract complete ROAD MANAGER PRO project"
-            git push
-          fi
+  - name: Commit extracted project
+    run: |
+      git config user.name "github-actions[bot]"
+      git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      git add -A
+
+      if git diff --cached --quiet; then
+        echo "No new changes"
+        exit 0
+      fi
+
+      git commit -m "Extract complete ROAD MANAGER PRO project"
+
+      git fetch origin main
+      git pull --no-rebase --no-edit origin main
+      git push origin HEAD:main
