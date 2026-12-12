@@ -1,5 +1,6 @@
-name = "road-manager-pro"
+name = "road-master-dief-pro"
 compatibility_date = "2026-12-12"
+workers_dev = true
 
 [assets]
 directory = "./www"

@@ -6,6 +6,7 @@
   "scripts": {
     "build:web": "node build-web.mjs",
     "build": "npm run build:supabase && npm run build:admob && npm run build:web",
+    "deploy:worker": "npx --yes wrangler deploy",
     "cap:sync": "cap sync",
     "android:open": "cap open android",
     "android:add": "cap add android",
