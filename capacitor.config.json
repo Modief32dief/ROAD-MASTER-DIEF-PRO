@@ -1,6 +1,6 @@
 {
   "appId": "com.roadcalculator.pro",
-  "appName": "ROAD CALCULATOR PRO",
+  "appName": "ROAD MANAGER PRO",
   "webDir": "www",
   "bundledWebRuntime": false,
   "android": {

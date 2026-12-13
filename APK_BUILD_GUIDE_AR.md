@@ -1,13 +1,13 @@
-# دليل تجهيز APK - ROAD CALCULATOR PRO V42
+# دليل إصدار APK - ROAD MANAGER PRO
 
 ## ما الذي تم تجهيزه؟
-- إعداد Capacitor بهوية Android: `com.roadcalculator.pro`.
+- إعداد Capacitor بهوية Android: `com.roadcalculator.pro` والاسم الظاهر `ROAD MANAGER PRO`.
 - إعداد `www` كمجلد أصول التطبيق.
 - سكربت فحص ساكن لصياغة ملفات JavaScript ومراجع ملفات script داخل HTML.
-- سير عمل GitHub Actions لإنشاء APK تجريبي (Debug) ورفعه كـ Artifact.
+- سير عمل GitHub Actions لإنشاء APK تجريبي (Debug) ورفعه على إصدار GitHub.
 
 ## إنشاء APK محلياً
-1. ثبّت Node.js 22 أو أحدث، وJava 21، وAndroid Studio مع Android SDK.
+1. ثبّت Node.js 22، وJava 21، وAndroid Studio مع Android SDK.
 2. من مجلد المشروع نفّذ:
    ```bash
    npm install
@@ -19,13 +19,12 @@
 3. ستجد APK التجريبي في:
    `android/app/build/outputs/apk/debug/app-debug.apk`
 
-## إنشاء APK عبر GitHub
-1. ارفع المشروع إلى مستودع GitHub.
-2. افتح تبويب Actions ثم اختر `Build Android APK` واضغط `Run workflow`.
-3. بعد نجاح التشغيل نزّل Artifact باسم `road-calculator-pro-v42-debug-apk`.
+## تنزيل APK
+يشغّل سير العمل `Build Android APK` اختبارات المشروع، ويبني APK ويختبر توقيعه، ثم ينشره على GitHub Release. رابط التنزيل المباشر الدائم:
+`https://github.com/Modief32dief/ROAD-MASTER-DIEF-PRO/releases/latest/download/road-manager-pro.apk`
 
 ## إصدار Release موقّع
-ملف Debug ليس إصداراً للنشر على Google Play. لإنشاء Release موقّع، يلزم إنشاء keystore خاص بك وحفظ القيم التالية في GitHub Actions Secrets:
+ملف Debug مناسب للتثبيت والاختبار المباشر فقط، وليس للنشر على Google Play أو تحديثات الإنتاج. لإنشاء Release موقّع، يلزم إنشاء keystore خاص بك وحفظ القيم التالية في GitHub Actions Secrets:
 - `ANDROID_KEYSTORE_BASE64`
 - `ANDROID_KEYSTORE_PASSWORD`
 - `ANDROID_KEY_ALIAS`

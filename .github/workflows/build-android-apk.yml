@@ -1,0 +1,75 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install dependencies
+        run: npm run install:ci
+
+      - name: Build production web bundle
+        run: npm run build:release
+
+      - name: Run project tests
+        run: npm test
+
+      - name: Prepare Android project
+        run: npm run android:setup
+
+      - name: Generate Android launcher icons from app branding
+        run: |
+          mkdir -p "$RUNNER_TEMP/road-manager-icons"
+          cp icon-512.png "$RUNNER_TEMP/road-manager-icons/icon-only.png"
+          cp icon-maskable-512.png "$RUNNER_TEMP/road-manager-icons/icon-foreground.png"
+          npx capacitor-assets generate --android --assetPath "$RUNNER_TEMP/road-manager-icons"
+
+      - name: Build debug APK
+        run: npm run android:build:debug
+
+      - name: Verify APK and signing
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          apksigner verify --verbose "$apk"
+          cp "$apk" road-manager-pro.apk
+
+      - name: Publish APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v79.0.0
+          target_commitish: main
+          name: ROAD MANAGER PRO v79.0.0 Android
+          body: |
+            Android debug-signed APK for direct installation and testing.
+
+            This APK is not a production release and cannot be used for Google Play publishing or production updates. A persistent release keystore is required for those use cases.
+          files: road-manager-pro.apk
+          overwrite_files: true
+          make_latest: true
