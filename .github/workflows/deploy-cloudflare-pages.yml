@@ -1,4 +1,4 @@
-name: Deploy ROAD MANAGER PRO Worker Static Assets
+name: Deploy ROAD MANAGER PRO Preview Worker
 
 on:
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
       - name: Install project dependencies
         run: npm run install:ci
 
-      - name: Test and build production Worker assets
+      - name: Test and build complete preview assets
         env:
           SUPABASE_URL: https://nhbahjwekwefeigdntcp.supabase.co
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -33,7 +33,7 @@ jobs:
           test -s www/index.html
           grep -q '<title>ROAD CALCULATOR PRO' www/index.html
 
-      - name: Deploy Worker Static Assets
+      - name: Deploy isolated preview Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -43,14 +43,14 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo 'Missing CLOUDFLARE_ACCOUNT_ID secret' && exit 1)
           # SPA fallback is configured in wrangler.toml; Pages' catch-all rewrite loops on Workers.
           rm www/_redirects
-          npm run deploy:worker
+          npm run deploy:worker -- --name road-master-dief-pro-preview-20261213
 
-      - name: Verify deployed Worker
+      - name: Verify preview Worker
         run: |
           set -euo pipefail
           curl --fail --show-error --silent --location --retry 6 --retry-all-errors --retry-delay 5 --max-time 30 \
             --output /tmp/road-manager-pro.html \
-            https://road-master-dief-pro.diefmostafa145.workers.dev/
+            https://road-master-dief-pro-preview-20261213.diefmostafa145.workers.dev/
           grep -q '<title>ROAD CALCULATOR PRO' /tmp/road-manager-pro.html
           grep -Fq 'Download Android App' /tmp/road-manager-pro.html
           grep -Fq 'https://github.com/Modief32dief/ROAD-MASTER-DIEF-PRO/releases/latest/download/road-manager-pro.apk' /tmp/road-manager-pro.html
