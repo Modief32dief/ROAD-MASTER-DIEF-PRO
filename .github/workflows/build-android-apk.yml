@@ -58,8 +58,10 @@ jobs:
         run: |
           set -euo pipefail
           apk=android/app/build/outputs/apk/debug/app-debug.apk
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
           test -s "$apk"
-          apksigner verify --verbose "$apk"
+          "$build_tools/apksigner" verify --verbose "$apk"
+          "$build_tools/aapt" dump badging "$apk" | grep -F "application-label:'ROAD MANAGER PRO'"
           cp "$apk" road-manager-pro.apk
 
       - name: Publish APK to GitHub Release
