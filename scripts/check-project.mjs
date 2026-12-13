@@ -85,6 +85,20 @@ if (!aiSource.includes('Deno.serve') || !aiSource.includes('OPENAI_API_KEY')) fa
 if (!aiSource.includes('auth.getUser()') || !aiSource.includes('ALLOWED_ORIGINS') || !aiSource.includes('rawBody')) failures.push('AI Edge Function must validate sessions, request size, and configured CORS origins.');
 if (!aiSource.includes('!origin || !allowedOrigins.includes(origin)')) failures.push('AI Edge Function must reject requests outside ALLOWED_ORIGINS.');
 const syncSource = await readFile('app.js', 'utf8');
+for (const marker of [
+  "auth.signUp({email,password})",
+  "auth.signInWithPassword({email,password})",
+  "auth.signInWithOtp({email,options:{shouldCreateUser:true}})",
+  "type:pendingType",
+  "auth.resend({type:'signup',email})"
+]) {
+  if (!syncSource.includes(marker)) failures.push(`Email authentication flow is missing: ${marker}`);
+}
+const authFallback = await readFile('supabase-rest-fallback.js', 'utf8');
+for (const marker of ["'/auth/v1/signup'", "'/auth/v1/token?grant_type=password'", "'/auth/v1/resend'"]) {
+  if (!authFallback.includes(marker)) failures.push(`Supabase auth fallback is missing: ${marker}`);
+}
+if (!html.includes('id="cloudOtp"') || !html.includes('maxlength="6"') || !html.includes('pattern="[0-9]{6}"')) failures.push('Email OTP input must accept exactly six digits.');
 for (const marker of ['function cloudPayload()', 'function applyCloudPayload(', 'downloadLocalSafetyBackup()', 'cloudSyncPaused=true', 'remoteAt:stamp', 'ROAD_CLOUD_UPLOAD_PHOTOS', "storage.from('road-field-photos')"]) {
   if (!syncSource.includes(marker)) failures.push(`Cloud safety/sync feature is missing: ${marker}`);
 }

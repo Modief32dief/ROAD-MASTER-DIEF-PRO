@@ -23,7 +23,7 @@ try {
   if (typeof supabaseUrl !== 'string' || typeof supabaseKey !== 'string' || Boolean(supabaseUrl) !== Boolean(supabaseKey)) {
     failures.push('Production config must include both Supabase settings or leave both empty.');
   } else if (supabaseUrl) {
-    if (requireAccount !== true) failures.push('Cloud-enabled production config does not enforce account login.');
+    if (requireAccount !== false) failures.push('Cloud-enabled production config must preserve optional account login.');
   } else if (process.env.ALLOW_UNCONFIGURED_SUPABASE !== '1' || requireAccount !== false) {
     failures.push('Production config needs Supabase settings unless local-only mode is allowed and account login is optional.');
   }

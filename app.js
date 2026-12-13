@@ -486,11 +486,17 @@ const cloudConfigKey='rep_cloud_config_v1';
 const cloudLastSyncKey='rep_cloud_last_sync_v1';
 let cloudClient=null;
 let cloudUser=null;
+let cloudOtpType='email';
+let cloudOtpEmail='';
+const cloudOtpPendingKey='roadpro-auth-pending-otp';
 let cloudSyncTimer=null;
 let cloudSyncInFlight=false;
 let cloudSyncQueued=false;
 let cloudSyncPaused=false;
 function cloudConfig(){const b=window.REP_CONFIG||{};if(b.supabaseUrl&&b.supabaseKey)return{url:b.supabaseUrl,key:b.supabaseKey,builtin:true};try{return JSON.parse(localStorage.getItem(cloudConfigKey)||'{}')}catch(e){return {}}}
+function rememberCloudOtp(email,type){cloudOtpEmail=email;cloudOtpType=type;try{sessionStorage.setItem(cloudOtpPendingKey,JSON.stringify({email,type}))}catch(_){}}
+function cloudOtpTypeFor(email){if(cloudOtpEmail===email)return cloudOtpType;try{const pending=JSON.parse(sessionStorage.getItem(cloudOtpPendingKey)||'null');if(pending?.email===email&&['email','signup'].includes(pending.type)){cloudOtpEmail=email;cloudOtpType=pending.type;return pending.type}}catch(_){}cloudOtpType='email';return 'email'}
+function clearCloudOtp(){cloudOtpEmail='';cloudOtpType='email';try{sessionStorage.removeItem(cloudOtpPendingKey)}catch(_){}}
 function cloudPayload(){let fieldSuite={},productivity=[],commercialPro={},projectControls={},intelligence={},governance={},engineeringInspector={},fieldEngineering={},labQuality={},roadLayers={},roadInspections={},roadCommercial={};try{labQuality=JSON.parse(localStorage.getItem('roadProLabQualityV58')||'{"samples":[],"sieve":[],"moisture":[]}')||{}}catch(_){}try{roadLayers=JSON.parse(localStorage.getItem('road_pro_v71_layers')||'{"layers":[]}')||{}}catch(_){}try{roadInspections=JSON.parse(localStorage.getItem('road_pro_v72_inspections')||'{"items":[]}')||{}}catch(_){}try{roadCommercial=JSON.parse(localStorage.getItem('road_pro_v73_commercial')||'{"items":[],"entries":[],"certificates":[]}')||{}}catch(_){}try{governance=JSON.parse(localStorage.getItem('roadProGovernanceV52')||'{}')||{}}catch(_){}try{engineeringInspector=JSON.parse(localStorage.getItem('roadProEngineeringV53')||'{}')||{}}catch(_){}try{fieldEngineering=JSON.parse(localStorage.getItem('roadProFieldEngineeringV57')||'{"layers":[],"paving":[],"earth":[],"survey":[]}')||{}}catch(_){}try{projectControls=JSON.parse(localStorage.getItem('roadProProjectControlsV50')||'{}')||{}}catch(_){}try{fieldSuite=JSON.parse(localStorage.getItem('roadProFieldSuiteV48')||'{}')||{}}catch(_){}try{productivity=JSON.parse(localStorage.getItem('roadProProductivityV483')||'[]')||[]}catch(_){}try{commercialPro=JSON.parse(localStorage.getItem('roadProCommercialV49')||'{}')||{}}catch(_){}try{intelligence=JSON.parse(localStorage.getItem('roadProIntelligenceV47')||'{}')||{}}catch(_){}return {...data,projectControls,intelligence,governance,roadLayers,roadInspections,roadCommercial,__roadProSync:{schema:7,clientId:(localStorage.getItem('road_pro_client_id')||(()=>{const id=crypto.randomUUID();localStorage.setItem('road_pro_client_id',id);return id})())},fieldSuite,productivity,commercialPro,engineeringInspector,fieldEngineering,labQuality};}
 function applyCloudPayload(payload){const clean={...(payload||{})};const fieldSuite=clean.fieldSuite,productivity=clean.productivity,commercialPro=clean.commercialPro,projectControls=clean.projectControls,intelligence=clean.intelligence,governance=clean.governance,engineeringInspector=clean.engineeringInspector,fieldEngineering=clean.fieldEngineering,labQuality=clean.labQuality,roadLayers=clean.roadLayers,roadInspections=clean.roadInspections,roadCommercial=clean.roadCommercial;delete clean.labQuality;delete clean.roadLayers;delete clean.roadInspections;delete clean.roadCommercial;delete clean.governance;delete clean.engineeringInspector;delete clean.fieldEngineering;delete clean.fieldSuite;delete clean.productivity;delete clean.commercialPro;delete clean.projectControls;delete clean.intelligence;delete clean.__roadProSync;data={...defaultData,...clean};if(fieldSuite&&typeof fieldSuite==='object')localStorage.setItem('roadProFieldSuiteV48',JSON.stringify(fieldSuite));if(Array.isArray(productivity))localStorage.setItem('roadProProductivityV483',JSON.stringify(productivity));if(commercialPro&&typeof commercialPro==='object')localStorage.setItem('roadProCommercialV49',JSON.stringify(commercialPro));if(projectControls&&typeof projectControls==='object')localStorage.setItem('roadProProjectControlsV50',JSON.stringify(projectControls));if(intelligence&&typeof intelligence==='object')localStorage.setItem('roadProIntelligenceV47',JSON.stringify(intelligence));if(governance&&typeof governance==='object')localStorage.setItem('roadProGovernanceV52',JSON.stringify(governance));if(engineeringInspector&&typeof engineeringInspector==='object')localStorage.setItem('roadProEngineeringV53',JSON.stringify(engineeringInspector));if(fieldEngineering&&typeof fieldEngineering==='object')localStorage.setItem('roadProFieldEngineeringV57',JSON.stringify(fieldEngineering));if(labQuality&&typeof labQuality==='object')localStorage.setItem('roadProLabQualityV58',JSON.stringify(labQuality));if(roadLayers&&typeof roadLayers==='object')localStorage.setItem('road_pro_v71_layers',JSON.stringify(roadLayers));if(roadInspections&&typeof roadInspections==='object')localStorage.setItem('road_pro_v72_inspections',JSON.stringify(roadInspections));if(roadCommercial&&typeof roadCommercial==='object')localStorage.setItem('road_pro_v73_commercial',JSON.stringify(roadCommercial));saveData();window.REP_REFRESH_PRODUCTIVITY?.();window.REP_REFRESH_COMMERCIAL_PRO?.();window.ROAD_PRO_REFRESH_CONTROLS?.();window.ROAD_PRO_REFRESH_COMMAND_CENTER?.();window.ROAD_PRO_REFRESH_GOVERNANCE?.();window.ROAD_PRO_REFRESH_ENGINEERING_INSPECTOR?.();window.ROAD_PRO_REFRESH_FIELD_ENGINEERING?.();window.ROAD_PRO_REFRESH_LAB_V58?.();window.dispatchEvent(new Event('roadpro-cloud-restored'));init();}
 function downloadLocalSafetyBackup(){const snapshot={format:'ROAD-CALCULATOR-PRO-LOCAL-SAFETY-BACKUP',createdAt:new Date().toISOString(),data:cloudPayload()};const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`road-pro-before-cloud-restore-${Date.now()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
@@ -527,6 +533,45 @@ $('saveCloudConfig').onclick=()=>{
   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){setCloudMessage('أدخل رابط Supabase صحيحاً ومفتاح Publishable أو anon.',true);return}
   localStorage.setItem(cloudConfigKey,JSON.stringify({url,key}));cloudClient=null;window.ROAD_CLOUD_CLIENT=null;cloudUser=null;initCloud();toast('تم حفظ إعدادات الاتصال السحابي على هذا الجهاز');
 };
+$('cloudRegisterPassword').onclick=async()=>{
+  if(!cloudClient){setCloudMessage(cloudConfig().builtin?'الاتصال السحابي غير جاهز. تحقق من الإنترنت.':'احفظ إعدادات Supabase أولاً.',true);return}
+  $('cloudPassword').autocomplete='new-password';
+  const email=$('cloudEmail').value.trim().toLowerCase(),password=$('cloudPassword').value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setCloudMessage('أدخل بريداً إلكترونياً صحيحاً.',true);return}
+  if(password.length<8){setCloudMessage('كلمة المرور يجب أن تتكون من 8 أحرف على الأقل.',true);return}
+  try{
+    $('cloudRegisterPassword').disabled=true;
+    setCloudMessage('جارٍ إنشاء الحساب وإرسال رمز تأكيد البريد...');
+    const {data:res,error}=await cloudClient.auth.signUp({email,password});
+    if(error)throw error;
+    if(res?.session){
+      const {error:signOutError}=await cloudClient.auth.signOut({scope:'local'});
+      if(signOutError)throw signOutError;
+      throw new Error('إعداد تأكيد البريد غير مفعّل في Supabase. فعّل Email confirmation قبل السماح بإنشاء الحساب.');
+    }
+    rememberCloudOtp(email,'signup');
+    setCloudMessage('إذا كان هذا البريد مؤهلاً للتسجيل، فسيصلك رمز تأكيد من 6 أرقام. أدخله هنا لإكمال إنشاء الحساب.');
+    $('cloudOtp').focus();
+  }catch(err){setCloudMessage('تعذر إنشاء الحساب: '+(err.message||'تحقق من إعدادات البريد في Supabase.'),true)}
+  finally{$('cloudRegisterPassword').disabled=false}
+};
+$('cloudLoginPassword').onclick=async()=>{
+  if(!cloudClient){setCloudMessage(cloudConfig().builtin?'الاتصال السحابي غير جاهز. تحقق من الإنترنت.':'احفظ إعدادات Supabase أولاً.',true);return}
+  $('cloudPassword').autocomplete='current-password';
+  const email=$('cloudEmail').value.trim().toLowerCase(),password=$('cloudPassword').value;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setCloudMessage('أدخل بريداً إلكترونياً صحيحاً.',true);return}
+  if(!password){setCloudMessage('أدخل كلمة المرور.',true);return}
+  try{
+    $('cloudLoginPassword').disabled=true;
+    setCloudMessage('جارٍ تسجيل الدخول...');
+    const {data:res,error}=await cloudClient.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    if(!res?.user||!res?.session)throw new Error('لم يُنشئ Supabase جلسة صالحة لتسجيل الدخول.');
+    $('cloudPassword').value='';
+    setCloudMessage('تم تسجيل الدخول بنجاح.');
+  }catch(err){setCloudMessage('تعذر تسجيل الدخول: '+(err.message||'تحقق من البريد وكلمة المرور.'),true)}
+  finally{$('cloudLoginPassword').disabled=false}
+};
 $('cloudSendOtp').onclick=async()=>{
   if(!cloudClient){setCloudMessage(cloudConfig().builtin?'الاتصال السحابي غير جاهز. تحقق من الإنترنت.':'احفظ إعدادات Supabase أولاً.',true);return}
   const email=$('cloudEmail').value.trim().toLowerCase();
@@ -536,22 +581,46 @@ $('cloudSendOtp').onclick=async()=>{
     setCloudMessage('جارٍ إرسال رمز تحقق من 6 أرقام إلى بريدك...');
     const {error}=await cloudClient.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
     if(error)throw error;
+    rememberCloudOtp(email,'email');
     setCloudMessage('تم إرسال الرمز. افحص صندوق الوارد والرسائل غير المرغوب فيها، ثم أدخل الرمز خلال مدة صلاحيته.');
     $('cloudOtp').focus();
   }catch(err){setCloudMessage('تعذر إرسال الرمز: '+(err.message||'تحقق من إعدادات البريد في Supabase.'),true)}
   finally{$('cloudSendOtp').disabled=false}
 };
+$('cloudResendOtp').onclick=async()=>{
+  if(!cloudClient){setCloudMessage('الاتصال السحابي غير جاهز.',true);return}
+  const email=$('cloudEmail').value.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setCloudMessage('أدخل البريد الإلكتروني الذي استقبل الرمز.',true);return}
+  const pendingType=cloudOtpTypeFor(email);
+  if(cloudOtpEmail&&cloudOtpEmail!==email){setCloudMessage('استخدم البريد الإلكتروني نفسه الذي طُلب إليه الرمز، أو أرسل رمز تسجيل دخول جديداً.',true);return}
+  try{
+    $('cloudResendOtp').disabled=true;
+    setCloudMessage('جارٍ إعادة إرسال رمز التحقق...');
+    const result=pendingType==='signup'
+      ? await cloudClient.auth.resend({type:'signup',email})
+      : await cloudClient.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+    if(result.error)throw result.error;
+    rememberCloudOtp(email,pendingType);
+    setCloudMessage('تم طلب إعادة إرسال الرمز. افحص صندوق الوارد والرسائل غير المرغوب فيها.');
+  }catch(err){setCloudMessage('تعذرت إعادة إرسال الرمز: '+(err.message||'تحقق من إعدادات البريد في Supabase.'),true)}
+  finally{$('cloudResendOtp').disabled=false}
+};
 $('cloudVerifyOtp').onclick=async()=>{
   if(!cloudClient){setCloudMessage('الاتصال السحابي غير جاهز.',true);return}
   const email=$('cloudEmail').value.trim().toLowerCase(),token=$('cloudOtp').value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setCloudMessage('أدخل البريد الإلكتروني الذي استقبل الرمز.',true);return}
+  const pendingType=cloudOtpTypeFor(email);
+  if(cloudOtpEmail&&cloudOtpEmail!==email){setCloudMessage('استخدم البريد الإلكتروني نفسه الذي طُلب إليه الرمز.',true);return}
   if(!/^\d{6}$/.test(token)){setCloudMessage('رمز التحقق يجب أن يتكون من 6 أرقام بالضبط.',true);return}
   try{
     $('cloudVerifyOtp').disabled=true;setCloudMessage('جارٍ تأكيد الرمز وتسجيل الدخول...');
-    const {data:res,error}=await cloudClient.auth.verifyOtp({email,token,type:'email'});
+    const {data:res,error}=await cloudClient.auth.verifyOtp({email,token,type:pendingType});
     if(error)throw error;
     cloudUser=res?.user||res?.session?.user||null;
+    if(!cloudUser||!res?.session)throw new Error('تعذر إنشاء جلسة موثقة من Supabase.');
+    clearCloudOtp();
     $('cloudOtp').value='';
+    $('cloudPassword').value='';
     setCloudStatus('متصل بحسابك السحابي',true);
     setCloudMessage('تم تسجيل الدخول بنجاح. سيظل الحساب مسجلاً على هذا الجهاز حتى تختار تسجيل الخروج.');
     toast('تم تسجيل الدخول بنجاح');

@@ -116,6 +116,33 @@
         Promise.resolve().then(() => { if (listeners.has(callback)) callback('INITIAL_SESSION', session); });
         return { data: { subscription: { unsubscribe() { listeners.delete(callback); } } } };
       },
+      async signUp({ email, password, options: signUpOptions = {} } = {}) {
+        try {
+          if (!email || !password) throw new Error('أدخل البريد الإلكتروني وكلمة المرور.');
+          const result = await request('/auth/v1/signup', {
+            method: 'POST',
+            body: JSON.stringify({ email: String(email).trim(), password: String(password), data: signUpOptions.data })
+          }, key);
+          const nextSession = result?.access_token ? result : null;
+          if (nextSession) {
+            saveSession(nextSession);
+            emit('SIGNED_IN');
+          }
+          return { data: { user: result?.user || (result?.id ? result : null), session: nextSession }, error: null };
+        } catch (error) { return { data: { user: null, session: null }, error }; }
+      },
+      async signInWithPassword({ email, password } = {}) {
+        try {
+          if (!email || !password) throw new Error('أدخل البريد الإلكتروني وكلمة المرور.');
+          const result = await request('/auth/v1/token?grant_type=password', {
+            method: 'POST',
+            body: JSON.stringify({ email: String(email).trim(), password: String(password) })
+          }, key);
+          saveSession(result);
+          emit('SIGNED_IN');
+          return { data: { user: result.user || null, session: result }, error: null };
+        } catch (error) { return { data: { user: null, session: null }, error }; }
+      },
       async signInWithOtp({ email, options: otpOptions = {} } = {}) {
         try {
           if (!email) throw new Error('أدخل البريد الإلكتروني.');
@@ -126,6 +153,16 @@
               create_user: otpOptions.shouldCreateUser !== false,
               data: otpOptions.data
             })
+          }, key);
+          return { data: {}, error: null };
+        } catch (error) { return { data: {}, error }; }
+      },
+      async resend({ type, email } = {}) {
+        try {
+          if (!email || !type) throw new Error('أدخل البريد الإلكتروني ونوع التحقق.');
+          await request('/auth/v1/resend', {
+            method: 'POST',
+            body: JSON.stringify({ type, email: String(email).trim() })
           }, key);
           return { data: {}, error: null };
         } catch (error) { return { data: {}, error }; }
@@ -151,9 +188,9 @@
           return { data: { user: session.user }, error: null };
         } catch (error) { return { data: { user: null }, error }; }
       },
-      async signOut() {
+      async signOut({ scope = 'global' } = {}) {
         try {
-          if (session?.access_token) await request('/auth/v1/logout', { method: 'POST' });
+          if (scope !== 'local' && session?.access_token) await request('/auth/v1/logout', { method: 'POST' });
           saveSession(null);
           emit('SIGNED_OUT');
           return { error: null };
