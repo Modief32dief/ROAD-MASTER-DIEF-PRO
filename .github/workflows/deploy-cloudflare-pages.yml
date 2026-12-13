@@ -55,3 +55,21 @@ jobs:
           grep -Fq 'Download Android App' /tmp/road-manager-pro.html
           grep -Fq 'https://github.com/Modief32dief/ROAD-MASTER-DIEF-PRO/releases/latest/download/road-manager-pro.apk' /tmp/road-manager-pro.html
           echo 'Live Worker response, application title, and Android download link verified.'
+
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --ignore-scripts playwright
+          npx playwright install --with-deps chromium
+
+      - name: Test navigation and responsive preview
+        env:
+          PREVIEW_URL: https://road-master-dief-pro-preview-20261213.diefmostafa145.workers.dev/
+        run: node scripts/preview-smoke.mjs
+
+      - name: Upload preview screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: road-manager-pro-preview-screenshots
+          path: preview-screenshots/
+          if-no-files-found: warn
