@@ -5,7 +5,7 @@ Engineering Calculator App
 
 Netlify uses Node.js 22 and publishes `www/`. The configured command is `npm run install:ci && npm run verify:release`.
 
-The web build can run without Supabase. In that case, the app works locally without an account, but cloud sign-in and synchronization are unavailable. To enable them later, configure `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`) in Netlify and redeploy. Use only a public publishable or anon key, never a server-side key. See `EMAIL_OTP_SETUP_AR.md` for email sign-in setup.
+The web build can run without Supabase. In that case, the app works locally without an account, but cloud sign-in and synchronization are unavailable. To enable them later, configure `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or `SUPABASE_ANON_KEY`) in the hosting build environment and redeploy. Use only a public publishable or anon key, never a server-side key. See `EMAIL_OTP_SETUP.md` for production email OTP and SMTP setup.
 
 
 ## v40.0 — Additive enhancement pack

@@ -893,10 +893,12 @@
 </div>
 <div class="fields">
 <label class="wide">البريد الإلكتروني<input aria-describedby="cloudOtpHelp" autocomplete="email" id="cloudEmail" inputmode="email" maxlength="254" placeholder="name@example.com" type="email"/></label>
+<label class="wide">كلمة المرور<input autocomplete="new-password" id="cloudPassword" minlength="8" placeholder="٨ أحرف على الأقل" type="password"/></label>
 <label class="wide">رمز التحقق المكوّن من 6 أرقام<input aria-describedby="cloudOtpHelp" autocomplete="one-time-code" id="cloudOtp" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" type="text"/></label>
 </div>
-<small class="muted" id="cloudOtpHelp">اكتب بريدك الإلكتروني، وسنرسل رمز تحقق من 6 أرقام. يمكن إنشاء الحساب تلقائياً عند أول تسجيل. لا تشارك الرمز مع أي شخص.</small>
-<div class="actions"><button class="primary" id="cloudSendOtp">إرسال رمز التحقق</button><button class="secondary" id="cloudVerifyOtp">تأكيد الرمز وتسجيل الدخول</button><button class="secondary" id="cloudLogout">تسجيل الخروج</button></div>
+<small class="muted" id="cloudOtpHelp">أنشئ حساباً بكلمة مرور مع تأكيد البريد، أو سجّل الدخول برمز مؤقت من 6 أرقام. لا تشارك الرمز أو كلمة المرور مع أي شخص.</small>
+<div class="actions"><button class="primary" id="cloudRegisterPassword">إنشاء حساب بكلمة مرور</button><button class="secondary" id="cloudLoginPassword">تسجيل الدخول بكلمة مرور</button></div>
+<div class="actions"><button class="primary" id="cloudSendOtp">إرسال رمز تسجيل الدخول</button><button class="secondary" id="cloudResendOtp">إعادة إرسال الرمز</button><button class="secondary" id="cloudVerifyOtp">تأكيد الرمز</button><button class="secondary" id="cloudLogout">تسجيل الخروج</button></div>
 <div class="actions"><button class="primary" id="cloudPush">رفع بيانات هذا الجهاز للسحابة</button><button class="secondary" id="cloudPull">استعادة البيانات من السحابة</button></div>
 <div class="actions"><button class="danger" id="deleteCloudAccount">حذف الحساب والبيانات السحابية نهائياً</button></div>
 <p aria-live="polite" class="notice" id="cloudMessage">أدخل بريدك الإلكتروني لإرسال رمز تحقق من 6 أرقام.</p><small class="muted">المزامنة التلقائية: تُرفع التعديلات بعد حفظها عند تسجيل الدخول وتوفر الإنترنت. على الجهاز الجديد استخدم «استعادة البيانات من السحابة» بعد التأكد من الحساب.</small>
