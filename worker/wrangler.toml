@@ -1,0 +1,10 @@
+name = "road-manager-pro-api"
+main = "worker.js"
+compatibility_date = "2026-12-17"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "road-manager-pro-db"
+database_id = "fdb18d05-3829-4e3f-bb71-3a4b172ec44c"
+
+migrations_dir = "../migrations"
