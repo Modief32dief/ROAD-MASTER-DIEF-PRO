@@ -60,3 +60,4 @@ See `V68.0.0_CAMPAIGN_AUDIT_AR.md` and apply `SUPABASE_V68_CAMPAIGN_AUDIT.sql` a
 - Cloudflare Pages deployment settings, Supabase connection, and secure AI Edge Function deployment are documented in `CLOUDFLARE_PAGES_AND_AI_SETUP_AR.md`.
 - Production release now builds the non-test AdMob bundle and emits Cloudflare `_redirects` / `_headers`.
 - V79 navigation is a horizontal, swipe-scrollable section bar across screen sizes; non-engineering HR/Azkar shortcuts and duplicate links are removed from the visible rail without deleting their underlying code or stored data.
+  Start Cloudflare deployment
